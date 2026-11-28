@@ -52,6 +52,7 @@ class XdccLinkProviderTest {
         net = new FakeIrcNetwork();
         net.file = new byte[700_000];
         new Random(3).nextBytes(net.file);
+        net.fileName = "Movie.2020.mkv";
         props = new AppProperties();
         props.getLink().getXdcc().setBotReplyTimeoutSeconds(10);
         props.getLink().getXdcc().setQueueTimeoutMinutes(1);
@@ -122,7 +123,7 @@ class XdccLinkProviderTest {
         net.acceptResumeAt = 300_000;
         Path out = provider.download(pack(5), dir, "a.mkv", progress, new LinkControl());
         assertArrayEquals(net.file, Files.readAllBytes(out));
-        assertTrue(net.received.stream().anyMatch(l -> l.contains("DCC RESUME file.mkv") && l.endsWith(" 300000\u0001")),
+        assertTrue(net.received.stream().anyMatch(l -> l.contains("DCC RESUME Movie.2020.mkv") && l.endsWith(" 300000\u0001")),
                 net.received::toString);
     }
 
@@ -140,7 +141,7 @@ class XdccLinkProviderTest {
         net.onRequest = (n, nick, p) -> n.offerPassive();
         Path out = provider.download(pack(7), dir, "p.mkv", progress, new LinkControl());
         assertArrayEquals(net.file, Files.readAllBytes(out));
-        assertEquals(List.of("\u0001DCC SEND file.mkv 2130706433 " + port + " " + net.file.length + " 77\u0001"),
+        assertEquals(List.of("\u0001DCC SEND Movie.2020.mkv 2130706433 " + port + " " + net.file.length + " 77\u0001"),
                 net.passiveReplies);
     }
 
@@ -152,7 +153,7 @@ class XdccLinkProviderTest {
         net.onRequest = (n, nick, p) -> n.offerPassive();
         Path out = provider.download(pack(5), dir, "a.mkv", progress, new LinkControl());
         assertArrayEquals(net.file, Files.readAllBytes(out));
-        assertTrue(net.received.stream().anyMatch(l -> l.contains("DCC RESUME file.mkv 0 300000 77")),
+        assertTrue(net.received.stream().anyMatch(l -> l.contains("DCC RESUME Movie.2020.mkv 0 300000 77")),
                 net.received::toString);
     }
 
@@ -253,5 +254,62 @@ class XdccLinkProviderTest {
         LinkException e = assertThrows(LinkException.class,
                 () -> provider.download(file, dir, "a.mkv", progress, new LinkControl()));
         assertEquals("Bot: ** Invalid Pack Number (all 2 bots tried)", e.getMessage());
+    }
+
+    @Test
+    void refusesAPackThatNowHoldsAnotherFile() {
+        net.fileName = "Other.Show.S01E02.mkv";
+        LinkException e = assertThrows(PackMovedException.class,
+                () -> provider.download(pack(2179), dir, "a.mkv", progress, new LinkControl()));
+        assertTrue(e.getMessage().contains("is now Other.Show.S01E02.mkv, not Movie.2020.mkv"), e.getMessage());
+        assertTrue(net.received.stream().anyMatch(l -> l.equals("PRIVMSG Bot :xdcc cancel")), net.received::toString);
+        assertFalse(Files.exists(dir.resolve("a.mkv")));
+    }
+
+    @Test
+    void refusesAnOfferForAnotherFileEvenWithoutTheNotice() {
+        net.fileName = "Other.mkv";
+        net.onRequest = (n, nick, p) -> n.offer();
+        assertThrows(PackMovedException.class,
+                () -> provider.download(pack(3), dir, "a.mkv", progress, new LinkControl()));
+    }
+
+    @Test
+    void followsAPackTheBotRenumbered() throws Exception {
+        net.onRequest = (n, nick, p) -> {
+            if (p == 2179) {
+                n.botNotice("** Sending you pack #2179 (\"Other.Show.S01E02.mkv\"), which is 1.2GB.");
+            } else {
+                FakeIrcNetwork.sendFile(n, nick, p);
+            }
+        };
+        provider = new XdccLinkProvider(connections, props,
+                l -> java.util.Optional.of(new XdccLink(l.server(), l.port(), l.channel(), l.bot(), 2127,
+                        l.network(), l.fileName(), null)));
+        Path out = provider.download(pack(2179), dir, "a.mkv", progress, new LinkControl());
+        assertArrayEquals(net.file, Files.readAllBytes(out));
+        assertTrue(net.received.stream().anyMatch(l -> l.equals("PRIVMSG Bot :xdcc send #2127")), net.received::toString);
+        assertTrue(statuses.stream().anyMatch(s -> s.contains("asking for #2127")), statuses::toString);
+    }
+
+    @Test
+    void fileNamesMatchLoosely() {
+        assertTrue(XdccTransfer.sameFile("Slow.Horses.S06E04.mkv", "slow horses_s06e04.MKV"));
+        assertFalse(XdccTransfer.sameFile("Slow.Horses.S06E04.mkv", "Private.Eyes.S01E02.mkv"));
+    }
+
+    @Test
+    void relocateFindsTheSameFileOnTheSameBot() {
+        XdccLink old = new XdccLink("irc.x", 6667, "#THE.SOURCE", "TS-HDTV|HK", 2179, "X", "Slow.Horses.S06E04.mkv", null);
+        XdccLink otherBot = new XdccLink("irc.x", 6667, "#THE.SOURCE", "TS-HDTV|GB", 30, "X", "Slow.Horses.S06E04.mkv", null);
+        XdccLink otherFile = new XdccLink("irc.x", 6667, "#the.source", "ts-hdtv|hk", 2126, "X", "Slow.Horses.S06E04.x265.mkv", null);
+        XdccLink same = new XdccLink("irc.x", 6667, "#the.source", "ts-hdtv|hk", 2127, "X", "Slow.Horses.S06E04.mkv", null);
+        XdccSearch search = org.mockito.Mockito.mock(XdccSearch.class);
+        org.mockito.Mockito.when(search.search("Slow.Horses.S06E04")).thenReturn(new XdccSearch.Result(
+                java.util.stream.Stream.of(otherBot, otherFile, same)
+                        .map(l -> new XdccHit("xdcc.eu", "X", l.channel(), l.bot(), l.pack(), "1G", null, l.fileName(), l))
+                        .toList(), List.of()));
+        assertEquals(2127, XdccLinkProvider.relocate(search, old).orElseThrow().pack());
+        assertTrue(XdccLinkProvider.relocate(null, old).isEmpty());
     }
 }

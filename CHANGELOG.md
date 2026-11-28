@@ -4,6 +4,15 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 7.8.1 — 2026-11-28
+
+### Fixed
+- **XDCC no longer downloads the wrong file when a bot renumbers its packs.** Bots reorder their pack
+  lists, so a search result can point to a pack number that now holds another file (asking TS-HDTV for
+  Slow Horses got Private Eyes). HoS now checks the file name the bot announces and offers. When it does
+  not match, HoS cancels with the bot, looks the file up again, and asks the same bot for its new pack
+  number. If the file is gone, it moves on to the other bots.
+
 ## 7.8.0 — 2026-11-28
 
 ### New

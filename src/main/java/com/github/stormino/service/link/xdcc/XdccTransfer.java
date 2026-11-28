@@ -23,6 +23,8 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * One XDCC request: asks the bot for the pack, follows its replies (queued, refused, ...), takes
@@ -39,6 +41,8 @@ final class XdccTransfer {
             "too many", "troppi", "you already requested", "hai gia");
     /** Bot reply that means "wait". */
     private static final List<String> QUEUED = List.of("queue", "coda", "position", "posizione");
+    /** iroffer's announcement: {@code ** Sending you pack #2179 ("Some.File.mkv"), which is 1.2GB}. */
+    private static final Pattern SENDING = Pattern.compile("pack #\\d+ \\(\"([^\"]+)\"\\)");
 
     private final IrcClient irc;
     private final XdccLink link;
@@ -112,6 +116,10 @@ final class XdccTransfer {
                 if (e instanceof Notice n) {
                     String low = n.text().toLowerCase(Locale.ROOT);
                     log.info("XDCC {}: {}", link.bot(), n.text());
+                    Matcher sending = SENDING.matcher(n.text());
+                    if (sending.find()) {
+                        checkFile(sending.group(1));
+                    }
                     if (REFUSALS.stream().anyMatch(low::contains)) {
                         throw new LinkException(link.bot() + ": " + n.text());
                     }
@@ -121,6 +129,7 @@ final class XdccTransfer {
                     }
                     progress.status(link.bot() + ": " + n.text());
                 } else if (e instanceof Offer o) {
+                    checkFile(o.offer().fileName());
                     return receive(o.offer(), part, events, progress, control);
                 }
             }
@@ -251,6 +260,28 @@ final class XdccTransfer {
             }
             throw e;
         }
+    }
+
+    /**
+     * Bots renumber their packs, so an old search hit can point at another file: refuse it (and
+     * tell the bot) rather than download the wrong thing.
+     */
+    private void checkFile(String offered) throws IOException {
+        if (link.fileName() == null || sameFile(link.fileName(), offered)) {
+            return;
+        }
+        log.info("XDCC {}: pack #{} is {}, expected {}", link.bot(), link.pack(), offered, link.fileName());
+        irc.privmsg(link.bot(), "xdcc cancel");
+        throw new PackMovedException(link.bot(), link.pack(), link.fileName(), offered);
+    }
+
+    /** Same file name, ignoring case and the space / dot / underscore that bots swap. */
+    static boolean sameFile(String a, String b) {
+        return a != null && b != null && fileKey(a).equals(fileKey(b));
+    }
+
+    private static String fileKey(String name) {
+        return name.strip().toLowerCase(Locale.ROOT).replaceAll("[\\s._]+", ".");
     }
 
     private static void closeQuietly(java.io.Closeable c) {
