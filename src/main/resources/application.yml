@@ -46,6 +46,11 @@ hos:
       # Registered nick for channels that need one (defaults: Settings > IRC account wins once saved)
       # TLS on 6697 first (certificate checked), plain IRC on the link's port if that fails
       irc-tls: ${XDCC_IRC_TLS:true}
+      passive-ports: ${XDCC_PASSIVE_PORTS:}
+      passive-host: ${XDCC_PASSIVE_HOST:}
+      public-ip-url: ${XDCC_PUBLIC_IP_URL:https://api.ipify.org}
+      upnp-lan-ip: ${XDCC_UPNP_LAN_IP:}
+      upnp-url: ${XDCC_UPNP_URL:}
       irc-nick: ${XDCC_IRC_NICK:}
       irc-password: ${XDCC_IRC_PASSWORD:}
       irc-email: ${XDCC_IRC_EMAIL:}

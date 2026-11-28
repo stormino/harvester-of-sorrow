@@ -4,6 +4,18 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 7.8.0 — 2026-11-28
+
+### New
+- **XDCC from bots that only offer passive DCC.** Some bots cannot accept connections and ask the
+  downloader to listen instead ("offers passive DCC only"). HoS now does: set `XDCC_PASSIVE_PORTS` (for
+  example `42010-42011`, one port per download at the same time) and publish those ports in Docker. HoS
+  listens only while a bot is about to send, and accepts one connection per port.
+- **The router port opens by itself (UPnP).** With `XDCC_UPNP_LAN_IP` (the HoS machine's LAN address) and
+  `XDCC_UPNP_URL` (the router's UPnP address), HoS asks the router to forward the port just before the bot
+  connects and removes the forward right after, so nothing stays open. HoS also gets its public IP from
+  the router. Without UPnP, forward the ports on the router by hand.
+
 ## 7.7.1 — 2026-11-28
 
 ### Fixed
