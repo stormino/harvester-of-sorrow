@@ -274,10 +274,16 @@ function audioLanguages(info: MediaInfo): string[] {
   return [...new Set(info.audio.map((a) => a.language).filter((l): l is string => !!l))];
 }
 
-/** Subtitle languages (full and forced tracks of a language are one choice), sorted by name. */
+/**
+ * Subtitle languages (full and forced tracks of a language are one choice): the audio
+ * languages' order first, then the others by name.
+ */
 function subtitleLanguages(info: MediaInfo): string[] {
   const codes = [...new Set(info.subtitles.map((t) => t.language).filter((l): l is string => !!l))];
-  return codes.sort((a, b) => trackName(info.subtitles, a).localeCompare(trackName(info.subtitles, b)));
+  const audio = audioLanguages(info);
+  const rank = (l: string) => (audio.includes(l) ? audio.indexOf(l) : audio.length);
+  return codes.sort((a, b) => rank(a) - rank(b)
+    || trackName(info.subtitles, a).localeCompare(trackName(info.subtitles, b)));
 }
 
 /** "Italian" for "it" (the non-forced track's name when there is one). */

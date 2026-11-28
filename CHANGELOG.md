@@ -16,6 +16,10 @@ HoS, a minor version adds features, a patch version only fixes things.
   connects and removes the forward right after, so nothing stays open. HoS also gets its public IP from
   the router. Without UPnP, forward the ports on the router by hand.
 
+### Fixed
+- **Subtitle languages are listed in the same order as audio.** They were sorted by name, so a title with
+  Italian and English audio showed `it en` for audio but `en it` for subtitles.
+
 ## 7.7.1 — 2026-11-28
 
 ### Fixed
