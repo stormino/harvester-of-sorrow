@@ -82,6 +82,12 @@ final class FakeIrcNetwork implements Closeable {
                         String text = m.text();
                         if (m.param(0).equalsIgnoreCase("Bot") && text.toLowerCase().startsWith("xdcc send #")) {
                             onRequest.request(this, clientNick, Integer.parseInt(text.substring("xdcc send #".length())));
+                        } else if (m.param(0).equalsIgnoreCase("Bot") && text.startsWith("\u0001DCC SEND")) {
+                            passiveReplies.add(text);
+                            String[] p = text.replace("\u0001", "").split(" ");
+                            if (connectBack) {
+                                serve(new Socket(DccOffer.ip(p[3]), Integer.parseInt(p[4])));
+                            }
                         } else if (m.param(0).equalsIgnoreCase("Bot") && text.startsWith("\u0001DCC RESUME") && acceptResumeAt >= 0) {
                             String[] p = text.replace("\u0001", "").split(" ");
                             send(":Bot!bot@bot.host PRIVMSG " + clientNick + " :\u0001DCC ACCEPT " + p[2] + " " + p[3] + " "
@@ -104,6 +110,46 @@ final class FakeIrcNetwork implements Closeable {
     static void sendFile(FakeIrcNetwork net, String nick, int pack) throws IOException {
         net.botNotice("** Sending you pack #" + pack + " (\"" + net.fileName + "\")");
         net.offer();
+    }
+
+    /** Passive DCC: the client's "DCC SEND" answers to a port-0 offer. */
+    final List<String> passiveReplies = new CopyOnWriteArrayList<>();
+    /** Connect to the address in the client's passive answer (false: a bot that never comes). */
+    volatile boolean connectBack = true;
+
+    /** Offers the file over passive DCC (port 0, token 77); the client answers with where to connect. */
+    void offerPassive() {
+        send(":Bot!bot@bot.host PRIVMSG " + clientNick + " :\u0001DCC SEND " + fileName + " 0 0 " + file.length
+                + " 77\u0001");
+    }
+
+    private void serve(Socket socket) {
+        Thread t = new Thread(() -> {
+            try (Socket c = socket) {
+                stream(c);
+            } catch (IOException ignored) {
+                // client went away
+            }
+        }, "fake-dcc-passive");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void stream(Socket c) throws IOException {
+        long from = Math.max(acceptResumeAt, 0);
+        OutputStream o = c.getOutputStream();
+        DataInputStream acks = new DataInputStream(c.getInputStream());
+        int chunk = 32 * 1024;
+        for (long off = from; off < file.length; off += chunk) {
+            int n = (int) Math.min(chunk, file.length - off);
+            o.write(file, (int) off, n);
+            o.flush();
+        }
+        // wait for the final acknowledgement, as real bots do
+        long acked = 0;
+        while (acked != (file.length & 0xFFFFFFFFL)) {
+            acked = acks.readInt() & 0xFFFFFFFFL;
+        }
     }
 
     void offer() throws IOException {
