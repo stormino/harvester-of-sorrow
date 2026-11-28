@@ -4,6 +4,12 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## Unreleased
+
+### Fixed
+- **Subtitle languages are listed in the same order as audio.** They were sorted by name, so a title with
+  Italian and English audio showed `it en` for audio but `en it` for subtitles.
+
 ## 7.7.1 — 2026-11-28
 
 ### Fixed
