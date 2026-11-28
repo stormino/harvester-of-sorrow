@@ -53,6 +53,7 @@ All settings are environment variables; the Settings screen shows them read-only
 | `XDCC_IRC_TLS` | `true` | Connect to IRC with TLS on port 6697 first (certificate checked); plain IRC on the link's port if that fails |
 | `XDCC_PASSIVE_PORTS` | (none) | Ports for bots that only offer passive DCC, e.g. `42010-42011` (one per concurrent XDCC download). Publish them in Docker and forward them on the router |
 | `XDCC_PASSIVE_HOST` | (auto) | Public IPv4 given to those bots; found via `XDCC_PUBLIC_IP_URL` (`https://api.ipify.org`) when empty |
+| `XDCC_UPNP_LAN_IP`, `XDCC_UPNP_URL` | (none) | Open the passive DCC port on the router via UPnP only while a bot connects. The LAN IP of the HoS machine, and the router's UPnP description URL (e.g. `http://192.168.0.1:52869/gatedesc.xml`; from Docker it cannot be discovered) |
 | `XDCC_IRC_NICK`, `XDCC_IRC_PASSWORD` | (none) | Registered IRC nick for XDCC channels that only let registered users in. Normally set in **Settings › IRC Account**, which wins once saved |
 | `XDCC_IRC_EMAIL`, `XDCC_IRC_AUTO_REGISTER` | (none), `false` | Register the nick with NickServ where it is not registered yet, with this e-mail |
 | `SQLITE_DB_PATH` | `data/hos.db` | Database file (falls back to `data/vixsrc.db` if only that exists) |

@@ -11,7 +11,7 @@ services:
     container_name: harvester-of-sorrow
     ports:
       - "8080:8080"
-      # Passive DCC (XDCC bots that connect to HoS); forward these on the router too
+      # Passive DCC (XDCC bots that connect to HoS); forwarded on the router by hand or via UPnP
       # - "42010-42011:42010-42011"
     environment:
       # Required
@@ -42,6 +42,8 @@ services:
       - XDCC_IRC_AUTO_REGISTER=${XDCC_IRC_AUTO_REGISTER:-false}
       - XDCC_PASSIVE_PORTS=${XDCC_PASSIVE_PORTS:-}
       - XDCC_PASSIVE_HOST=${XDCC_PASSIVE_HOST:-}
+      - XDCC_UPNP_LAN_IP=${XDCC_UPNP_LAN_IP:-}
+      - XDCC_UPNP_URL=${XDCC_UPNP_URL:-}
       # Optional - Logging
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:

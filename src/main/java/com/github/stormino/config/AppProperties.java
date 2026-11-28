@@ -170,6 +170,16 @@ public class AppProperties {
             private String passivePorts = "";
             /** Public IPv4 address given to bots for passive DCC. Empty: found via {@link #publicIpUrl}. */
             private String passiveHost = "";
+            /**
+             * LAN address of the HoS machine. Set: HoS opens each passive DCC port on the router via
+             * UPnP while it listens, and closes it right after. Empty: forward the ports by hand.
+             */
+            private String upnpLanIp = "";
+            /**
+             * The router's UPnP description URL, e.g. http://192.168.0.1:52869/gatedesc.xml. Empty:
+             * found by multicast, which does not reach the router from a Docker bridge network.
+             */
+            private String upnpUrl = "";
             /** Plain-text service answering with the caller's public IPv4 address. */
             private String publicIpUrl = "https://api.ipify.org";
             /** Nick prefix; a random number is appended (HoS-12345). */

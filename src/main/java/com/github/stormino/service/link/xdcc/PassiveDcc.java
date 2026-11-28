@@ -32,6 +32,7 @@ final class PassiveDcc {
     private final List<Integer> ports;
     private final String configuredHost;
     private final URI ipService;
+    private final UpnpPortMapper upnp;
     private volatile String detectedIp;
     private volatile long detectedAt;
 
@@ -39,11 +40,14 @@ final class PassiveDcc {
      * @param ports     "42010" or "42010-42011"; empty disables passive DCC
      * @param host      public IPv4 address to give bots; empty: ask {@code ipService}
      * @param ipService plain-text "what is my IP" service
+     * @param upnp      opens each port on the router while it listens; null or disabled: the
+     *                  ports are forwarded by hand
      */
-    PassiveDcc(String ports, String host, String ipService) {
+    PassiveDcc(String ports, String host, String ipService, UpnpPortMapper upnp) {
         this.ports = parsePorts(ports);
         this.configuredHost = host == null ? "" : host.strip();
         this.ipService = URI.create(ipService);
+        this.upnp = upnp != null && upnp.enabled() ? upnp : null;
     }
 
     boolean enabled() {
@@ -75,7 +79,8 @@ final class PassiveDcc {
 
     /** The public IPv4 address as the unsigned 32-bit number DCC uses. */
     long publicAddress() {
-        String ip = configuredHost.isEmpty() ? detectIp() : configuredHost;
+        String ip = !configuredHost.isEmpty() ? configuredHost
+                : upnp != null ? upnp.externalIp().orElseGet(this::detectIp) : detectIp();
         try {
             InetAddress a = InetAddress.getByName(ip);
             if (!(a instanceof Inet4Address)) {
@@ -122,7 +127,10 @@ final class PassiveDcc {
                 ss = new ServerSocket();
                 ss.setReuseAddress(true);
                 ss.bind(new InetSocketAddress(port), 1);
-                return new Listener(ss);
+                if (upnp != null) {
+                    upnp.open(port); // a refusal is logged; a forward made by hand may still work
+                }
+                return new Listener(ss, upnp);
             } catch (IOException e) {
                 last = e;
                 closeQuietly(ss);
@@ -145,13 +153,17 @@ final class PassiveDcc {
     /** One listening port, for one incoming transfer. Closing it stops listening. */
     static final class Listener implements Closeable {
         private final ServerSocket socket;
+        private final int port;
+        private UpnpPortMapper upnp;
 
-        private Listener(ServerSocket socket) {
+        private Listener(ServerSocket socket, UpnpPortMapper upnp) {
             this.socket = socket;
+            this.port = socket.getLocalPort();
+            this.upnp = upnp;
         }
 
         int port() {
-            return socket.getLocalPort();
+            return port;
         }
 
         /** Waits for the bot; null when it does not connect in time. */
@@ -164,9 +176,15 @@ final class PassiveDcc {
             }
         }
 
+        /** Stops listening and removes the router forward; safe to call more than once. */
         @Override
-        public void close() {
+        public synchronized void close() {
             closeQuietly(socket);
+            if (upnp != null) {
+                UpnpPortMapper u = upnp;
+                upnp = null;
+                u.close(port);
+            }
         }
     }
 }

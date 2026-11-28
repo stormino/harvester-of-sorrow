@@ -49,6 +49,8 @@ hos:
       passive-ports: ${XDCC_PASSIVE_PORTS:}
       passive-host: ${XDCC_PASSIVE_HOST:}
       public-ip-url: ${XDCC_PUBLIC_IP_URL:https://api.ipify.org}
+      upnp-lan-ip: ${XDCC_UPNP_LAN_IP:}
+      upnp-url: ${XDCC_UPNP_URL:}
       irc-nick: ${XDCC_IRC_NICK:}
       irc-password: ${XDCC_IRC_PASSWORD:}
       irc-email: ${XDCC_IRC_EMAIL:}

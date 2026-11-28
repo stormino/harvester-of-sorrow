@@ -37,7 +37,8 @@ public class XdccLinkProvider implements LinkProvider {
     public XdccLinkProvider(IrcConnections connections, AppProperties properties) {
         this.connections = connections;
         this.config = properties.getLink().getXdcc();
-        this.passive = new PassiveDcc(config.getPassivePorts(), config.getPassiveHost(), config.getPublicIpUrl());
+        this.passive = new PassiveDcc(config.getPassivePorts(), config.getPassiveHost(), config.getPublicIpUrl(),
+                new UpnpPortMapper(config.getUpnpUrl(), config.getUpnpLanIp()));
     }
 
     @Override

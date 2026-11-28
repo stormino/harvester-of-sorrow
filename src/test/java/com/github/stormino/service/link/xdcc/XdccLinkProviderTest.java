@@ -168,6 +168,24 @@ class XdccLinkProviderTest {
     }
 
     @Test
+    void passiveDccOpensTheRouterPortOnlyWhileWaiting() throws Exception {
+        try (UpnpPortMapperTest.FakeRouter router = new UpnpPortMapperTest.FakeRouter()) {
+            props.getLink().getXdcc().setUpnpUrl(router.url());
+            props.getLink().getXdcc().setUpnpLanIp("192.168.0.7");
+            enablePassive();
+            props.getLink().getXdcc().setPassiveHost("");
+            props.getLink().getXdcc().setPublicIpUrl("http://127.0.0.1:1/");
+            provider = new XdccLinkProvider(connections, props);
+            net.connectBack = false; // the fake bot would dial 203.0.113.9; just check the handshake
+            net.onRequest = (n, nick, p) -> n.offerPassive();
+            props.getLink().getXdcc().setBotReplyTimeoutSeconds(10);
+            assertThrows(LinkException.class, () -> provider.download(pack(1), dir, "a.mkv", progress, new LinkControl()));
+            assertEquals(List.of("AddPortMapping", "GetExternalIPAddress", "DeletePortMapping"), router.calls);
+            assertTrue(net.passiveReplies.get(0).contains(" 3405803785 "), net.passiveReplies::toString); // 203.0.113.9
+        }
+    }
+
+    @Test
     void passivePortsParse() {
         assertEquals(List.of(42010, 42011, 42012, 5000), PassiveDcc.parsePorts(" 42010-42012, 5000"));
         assertEquals(List.of(), PassiveDcc.parsePorts(""));
