@@ -32,10 +32,12 @@ public class XdccLinkProvider implements LinkProvider {
 
     private final IrcConnections connections;
     private final AppProperties.Link.Xdcc config;
+    private final PassiveDcc passive;
 
     public XdccLinkProvider(IrcConnections connections, AppProperties properties) {
         this.connections = connections;
         this.config = properties.getLink().getXdcc();
+        this.passive = new PassiveDcc(config.getPassivePorts(), config.getPassiveHost(), config.getPublicIpUrl());
     }
 
     @Override
@@ -129,7 +131,7 @@ public class XdccLinkProvider implements LinkProvider {
             if (moreBots && queue.compareTo(MIRROR_QUEUE_PATIENCE) > 0) {
                 queue = MIRROR_QUEUE_PATIENCE;
             }
-            new XdccTransfer(irc, bot, Duration.ofSeconds(config.getBotReplyTimeoutSeconds()), queue)
+            new XdccTransfer(irc, bot, Duration.ofSeconds(config.getBotReplyTimeoutSeconds()), queue, passive)
                     .run(part, progress, control);
         } finally {
             connections.release(irc);

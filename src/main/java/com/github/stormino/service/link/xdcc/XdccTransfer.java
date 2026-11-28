@@ -44,6 +44,7 @@ final class XdccTransfer {
     private final XdccLink link;
     private final Duration replyTimeout;
     private final Duration queueTimeout;
+    private final PassiveDcc passive;
 
     private sealed interface Event permits Offer, Accept, Notice {
     }
@@ -57,8 +58,9 @@ final class XdccTransfer {
     private record Notice(String text) implements Event {
     }
 
-    XdccTransfer(IrcClient irc, XdccLink link, Duration replyTimeout, Duration queueTimeout) {
+    XdccTransfer(IrcClient irc, XdccLink link, Duration replyTimeout, Duration queueTimeout, PassiveDcc passive) {
         this.irc = irc;
+        this.passive = passive;
         this.link = link;
         this.replyTimeout = replyTimeout;
         this.queueTimeout = queueTimeout;
@@ -141,14 +143,16 @@ final class XdccTransfer {
 
     private long receive(DccOffer offer, Path part, BlockingQueue<Event> events, LinkProgress progress,
                          LinkControl control) throws IOException, InterruptedException {
-        if (offer.passive()) {
-            throw new LinkException(link.bot() + " offers passive DCC only, which needs an open inbound port (not supported)");
+        if (offer.passive() && (passive == null || !passive.enabled())) {
+            throw new LinkException(link.bot() + " offers passive DCC only, which needs an open inbound port:"
+                    + " set XDCC_PASSIVE_PORTS and forward it on the router");
         }
         long total = offer.size() > 0 ? offer.size() : link.size() != null ? link.size() : -1;
         long have = Files.exists(part) ? Files.size(part) : 0;
         long start = 0;
         if (have > 0 && (total < 0 || have < total)) {
-            irc.ctcp(link.bot(), "DCC RESUME " + quote(offer.fileName()) + " " + offer.port() + " " + have);
+            irc.ctcp(link.bot(), "DCC RESUME " + quote(offer.fileName()) + " " + offer.port() + " " + have
+                    + (offer.passive() && offer.token() != null ? " " + offer.token() : ""));
             long until = System.nanoTime() + replyTimeout.toNanos();
             while (System.nanoTime() < until) {
                 Event e = events.poll(1, TimeUnit.SECONDS);
@@ -167,16 +171,46 @@ final class XdccTransfer {
             return have; // already complete
         }
 
-        progress.status(null);
-        try (Socket s = new Socket()) {
-            control.onCancel(() -> {
-                try {
-                    s.close();
-                } catch (IOException ignored) {
-                    // closing
+        if (!offer.passive()) {
+            progress.status(null);
+            try (Socket s = new Socket()) {
+                control.onCancel(() -> closeQuietly(s));
+                s.connect(new InetSocketAddress(offer.host(), offer.port()), 30_000);
+                return copy(s, part, start, have, total, progress, control);
+            }
+        }
+
+        try (PassiveDcc.Listener listener = passive.open()) {
+            control.onCancel(listener::close);
+            irc.ctcp(link.bot(), "DCC SEND " + quote(offer.fileName()) + " " + passive.publicAddress() + " "
+                    + listener.port() + " " + offer.size() + (offer.token() != null ? " " + offer.token() : ""));
+            progress.status("Waiting for " + link.bot() + " to connect (passive DCC, port " + listener.port() + ")");
+            Socket s;
+            try {
+                s = listener.accept(replyTimeout);
+            } catch (IOException e) {
+                if (control.isCancelled()) {
+                    throw new LinkCancelledException("Cancelled");
                 }
-            });
-            s.connect(new InetSocketAddress(offer.host(), offer.port()), 30_000);
+                throw e;
+            }
+            if (s == null) {
+                throw new LinkException(link.bot() + " did not connect on port " + listener.port()
+                        + " (passive DCC): is the port forwarded on the router?");
+            }
+            listener.close(); // one transfer per port
+            progress.status(null);
+            try (s) {
+                control.onCancel(() -> closeQuietly(s));
+                return copy(s, part, start, have, total, progress, control);
+            }
+        }
+    }
+
+    /** Receives the file over an open DCC connection, acknowledging as it goes. */
+    private long copy(Socket s, Path part, long start, long have, long total, LinkProgress progress,
+                      LinkControl control) throws IOException {
+        try {
             s.setSoTimeout(120_000);
             InputStream in = s.getInputStream();
             DataOutputStream ack = new DataOutputStream(s.getOutputStream());
@@ -216,6 +250,14 @@ final class XdccTransfer {
                 throw new LinkCancelledException("Cancelled");
             }
             throw e;
+        }
+    }
+
+    private static void closeQuietly(java.io.Closeable c) {
+        try {
+            c.close();
+        } catch (IOException ignored) {
+            // closing
         }
     }
 

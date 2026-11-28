@@ -163,6 +163,15 @@ public class AppProperties {
             private String userAgentVersion = "";
             /** Connect with TLS on port 6697 first, falling back to plain IRC on the link's port. */
             private boolean ircTls = true;
+            /**
+             * Ports HoS listens on for passive (reverse) DCC, e.g. "42010-42011" (one per concurrent
+             * transfer). They must be published by Docker and forwarded by the router. Empty: off.
+             */
+            private String passivePorts = "";
+            /** Public IPv4 address given to bots for passive DCC. Empty: found via {@link #publicIpUrl}. */
+            private String passiveHost = "";
+            /** Plain-text service answering with the caller's public IPv4 address. */
+            private String publicIpUrl = "https://api.ipify.org";
             /** Nick prefix; a random number is appended (HoS-12345). */
             private String nickPrefix = "HoS-";
             /**

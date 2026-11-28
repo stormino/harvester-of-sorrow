@@ -32,6 +32,7 @@ class XdccLinkProviderTest {
     FakeIrcNetwork net;
     IrcConnections connections;
     XdccLinkProvider provider;
+    AppProperties props;
     final List<String> statuses = new CopyOnWriteArrayList<>();
     final LinkProgress progress = new LinkProgress() {
         @Override
@@ -51,7 +52,7 @@ class XdccLinkProviderTest {
         net = new FakeIrcNetwork();
         net.file = new byte[700_000];
         new Random(3).nextBytes(net.file);
-        AppProperties props = new AppProperties();
+        props = new AppProperties();
         props.getLink().getXdcc().setBotReplyTimeoutSeconds(10);
         props.getLink().getXdcc().setQueueTimeoutMinutes(1);
         props.getLink().getXdcc().setIrcTls(false);
@@ -126,11 +127,63 @@ class XdccLinkProviderTest {
     }
 
     @Test
-    void passiveDccIsRefused() {
-        net.onRequest = (n, nick, p) -> n.send(":Bot!b@h PRIVMSG " + nick + " :\u0001DCC SEND f.mkv 0 0 100 7\u0001");
+    void passiveDccNeedsAPort() {
+        net.onRequest = (n, nick, p) -> n.offerPassive();
         LinkException e = assertThrows(LinkException.class,
                 () -> provider.download(pack(1), dir, "a.mkv", progress, new LinkControl()));
-        assertTrue(e.getMessage().contains("passive DCC"), e.getMessage());
+        assertTrue(e.getMessage().contains("XDCC_PASSIVE_PORTS"), e.getMessage());
+    }
+
+    @Test
+    void downloadsOverPassiveDcc() throws Exception {
+        int port = enablePassive();
+        net.onRequest = (n, nick, p) -> n.offerPassive();
+        Path out = provider.download(pack(7), dir, "p.mkv", progress, new LinkControl());
+        assertArrayEquals(net.file, Files.readAllBytes(out));
+        assertEquals(List.of("\u0001DCC SEND file.mkv 2130706433 " + port + " " + net.file.length + " 77\u0001"),
+                net.passiveReplies);
+    }
+
+    @Test
+    void passiveDccResumes() throws Exception {
+        enablePassive();
+        Files.write(dir.resolve("a.mkv.part"), java.util.Arrays.copyOf(net.file, 300_000));
+        net.acceptResumeAt = 300_000;
+        net.onRequest = (n, nick, p) -> n.offerPassive();
+        Path out = provider.download(pack(5), dir, "a.mkv", progress, new LinkControl());
+        assertArrayEquals(net.file, Files.readAllBytes(out));
+        assertTrue(net.received.stream().anyMatch(l -> l.contains("DCC RESUME file.mkv 0 300000 77")),
+                net.received::toString);
+    }
+
+    @Test
+    void passiveDccBotThatNeverConnects() throws Exception {
+        props.getLink().getXdcc().setBotReplyTimeoutSeconds(10);
+        enablePassive();
+        net.connectBack = false;
+        net.onRequest = (n, nick, p) -> n.offerPassive();
+        LinkException e = assertThrows(LinkException.class,
+                () -> provider.download(pack(1), dir, "a.mkv", progress, new LinkControl()));
+        assertTrue(e.getMessage().contains("forwarded"), e.getMessage());
+    }
+
+    @Test
+    void passivePortsParse() {
+        assertEquals(List.of(42010, 42011, 42012, 5000), PassiveDcc.parsePorts(" 42010-42012, 5000"));
+        assertEquals(List.of(), PassiveDcc.parsePorts(""));
+        assertThrows(IllegalArgumentException.class, () -> PassiveDcc.parsePorts("9-3"));
+    }
+
+    /** Turns passive DCC on with a free local port; returns it. */
+    private int enablePassive() throws Exception {
+        int port;
+        try (java.net.ServerSocket ss = new java.net.ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        props.getLink().getXdcc().setPassivePorts(String.valueOf(port));
+        props.getLink().getXdcc().setPassiveHost("127.0.0.1");
+        provider = new XdccLinkProvider(connections, props);
+        return port;
     }
 
     @Test
@@ -153,7 +206,7 @@ class XdccLinkProviderTest {
     @Test
     void silentBotsTimeOut() {
         net.onRequest = (n, nick, p) -> { };
-        AppProperties props = new AppProperties();
+        props = new AppProperties();
         props.getLink().getXdcc().setBotReplyTimeoutSeconds(2);
         XdccLinkProvider impatient = new XdccLinkProvider(connections, props);
         LinkException e = assertThrows(LinkException.class,
