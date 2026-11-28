@@ -32,6 +32,10 @@
             "description": "TV library folders and monitoring"
         },
         {
+            "name": "Suggestions",
+            "description": "\"For you\": titles picked from the user's library, Jellyfin, watchlist and searches"
+        },
+        {
             "name": "Watchlist",
             "description": "Titles saved for later, per user"
         },
@@ -1368,6 +1372,173 @@
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/suggestions/refresh": {
+            "post": {
+                "tags": [
+                    "Suggestions"
+                ],
+                "summary": "Work out the suggestions again now (in the background)",
+                "operationId": "refreshSuggestions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestionsView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/suggestions/feedback": {
+            "post": {
+                "tags": [
+                    "Suggestions"
+                ],
+                "summary": "Say what you think of a suggestion",
+                "description": "LIKE: more like this. DISMISS: not interested (also steers away from similar titles). SEEN: already seen it. DISMISS and SEEN take it off the list at once.",
+                "operationId": "suggestionFeedback",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestionsView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/activity/search": {
+            "post": {
+                "tags": [
+                    "Suggestions"
+                ],
+                "summary": "Record a search (a signal for suggestions)",
+                "operationId": "recordSearch",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SearchActivity"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/activity/open": {
+            "post": {
+                "tags": [
+                    "Suggestions"
+                ],
+                "summary": "Record that a title was opened (a signal for suggestions)",
+                "operationId": "recordOpen",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenActivity"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/api/v1/suggestions": {
+            "get": {
+                "tags": [
+                    "Suggestions"
+                ],
+                "summary": "The current user's suggestions",
+                "description": "Opens on the last computed suggestions. The first time (or when they are older than two days) a run starts in the background and the status is COMPUTING: ask again in a few seconds.",
+                "operationId": "suggestions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestionsView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/suggestions/feedback/{contentType}/{tmdbId}": {
+            "delete": {
+                "tags": [
+                    "Suggestions"
+                ],
+                "summary": "Take back what you said about a suggestion",
+                "operationId": "undoSuggestionFeedback",
+                "parameters": [
+                    {
+                        "name": "contentType",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "MOVIE",
+                                "TV"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "tmdbId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestionsView"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3255,6 +3426,238 @@
                     "needsAccount",
                     "port",
                     "state"
+                ]
+            },
+            "SuggestionItem": {
+                "type": "object",
+                "properties": {
+                    "titleKey": {
+                        "type": "string"
+                    },
+                    "contentType": {
+                        "type": "string",
+                        "enum": [
+                            "MOVIE",
+                            "TV"
+                        ]
+                    },
+                    "tmdbId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "originalTitle": {
+                        "type": "string"
+                    },
+                    "year": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "releaseDate": {
+                        "type": "string"
+                    },
+                    "overview": {
+                        "type": "string"
+                    },
+                    "posterUrl": {
+                        "type": "string"
+                    },
+                    "rating": {
+                        "type": "number",
+                        "format": "double"
+                    },
+                    "votes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "onVixSrc": {
+                        "type": "boolean"
+                    },
+                    "liked": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "contentType",
+                    "liked",
+                    "onVixSrc",
+                    "reason",
+                    "tags",
+                    "title",
+                    "titleKey",
+                    "tmdbId",
+                    "votes"
+                ]
+            },
+            "SuggestionRow": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "subtitle": {
+                        "type": "string"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SuggestionItem"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "items",
+                    "kind",
+                    "title"
+                ]
+            },
+            "Suggestions": {
+                "type": "object",
+                "properties": {
+                    "computedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "basedOn": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int32"
+                        },
+                        "description": "How many titles of each kind the suggestions are based on: watched, favourite, watchlist, opened, library, liked, seen, dismissed"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SuggestionRow"
+                        }
+                    }
+                },
+                "required": [
+                    "basedOn",
+                    "computedAt",
+                    "rows"
+                ]
+            },
+            "SuggestionsView": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "READY",
+                            "COMPUTING",
+                            "EMPTY",
+                            "UNAVAILABLE"
+                        ]
+                    },
+                    "suggestions": {
+                        "$ref": "#/components/schemas/Suggestions",
+                        "description": "Null until the first run is done"
+                    },
+                    "jellyfin": {
+                        "type": "boolean",
+                        "description": "Jellyfin is connected (JELLYFIN_URL, JELLYFIN_API_KEY)"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "jellyfin",
+                    "status"
+                ]
+            },
+            "FeedbackRequest": {
+                "type": "object",
+                "properties": {
+                    "contentType": {
+                        "type": "string",
+                        "enum": [
+                            "MOVIE",
+                            "TV"
+                        ]
+                    },
+                    "tmdbId": {
+                        "type": "integer",
+                        "format": "int32",
+                        "exclusiveMinimum": 0
+                    },
+                    "verdict": {
+                        "type": "string",
+                        "enum": [
+                            "LIKE",
+                            "DISMISS",
+                            "SEEN"
+                        ]
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "contentType",
+                    "tmdbId",
+                    "verdict"
+                ]
+            },
+            "SearchActivity": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "query"
+                ]
+            },
+            "OpenActivity": {
+                "type": "object",
+                "properties": {
+                    "contentType": {
+                        "type": "string",
+                        "enum": [
+                            "MOVIE",
+                            "TV"
+                        ]
+                    },
+                    "tmdbId": {
+                        "type": "integer",
+                        "format": "int32",
+                        "exclusiveMinimum": 0
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "contentType",
+                    "tmdbId"
                 ]
             }
         }

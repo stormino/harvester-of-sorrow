@@ -1,15 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { api } from '../api/client';
 import type { WatchlistItem } from '../api/types';
 import { Button } from '../components/Button';
 import { BookmarkIcon, DownloadIcon, RetryIcon, SearchIcon, StarIcon } from '../components/Icons';
 import { useWatchlist } from '../lib/useWatchlist';
-import { notYetLabel } from '../lib/titles';
-import { groupFromItem, searchHref, sortWatchlist } from '../lib/watchlist';
+import { notYetLabel, type TitleGroup } from '../lib/titles';
+import { searchHref, sortWatchlist } from '../lib/watchlist';
 import { SaveButton, TrailerLink } from './TitleActions';
-import { TitlePanel } from './TitlePanel';
+import { LookupPanel } from './LookupPanel';
 import base from './Screen.module.css';
 import s from './WatchlistScreen.module.css';
 
@@ -150,42 +148,21 @@ function Card({ item, onOpen, onRemove }: { item: WatchlistItem; onOpen: () => v
   );
 }
 
-/** The title panel for a saved title, with where it can be downloaded now (a fresh search by title). */
+/** The title panel for a saved title; keeps what a fresh search found that was not saved. */
 function WatchlistPanel({ item, onClose }: { item: WatchlistItem; onClose: () => void }) {
   const watchlist = useWatchlist();
-  const streams = useQuery({
-    queryKey: ['search', item.title, 'BOTH'],
-    queryFn: () => api.search(item.title, 'BOTH'),
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-  const xdccStatus = useQuery({ queryKey: ['xdcc-status'], queryFn: api.xdccStatus, staleTime: 60_000 });
-  const xdccEnabled = item.title.trim().length >= 3 && !!xdccStatus.data?.available;
-  const xdcc = useQuery({
-    queryKey: ['xdcc-search', item.title],
-    queryFn: () => api.xdccSearch(item.title),
-    enabled: xdccEnabled,
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-  const group = useMemo(() => groupFromItem(item, xdcc.data?.titles, streams.data),
-    [item, xdcc.data, streams.data]);
-  const loading = xdccStatus.isLoading || (xdccEnabled && xdcc.isLoading);
-
   // Found more than was saved (e.g. saved before the VixSrc results had arrived): keep it.
   const refreshed = useRef(false);
-  useEffect(() => {
-    if (refreshed.current || !streams.data) return;
+  const onGroup = useCallback((group: TitleGroup) => {
+    if (refreshed.current) return;
     const more = group.streams.length > item.streams.length
       || (!item.overview && !!group.overview) || (item.rating == null && group.rating != null);
     if (more) {
       refreshed.current = true;
       void watchlist.refresh(group);
     }
-  }, [streams.data, group, item, watchlist]);
-
-  // Remount when sources arrive, so the panel opens on VixSrc rather than staying on XDCC
-  return <TitlePanel key={group.streams.map((x) => x.source).join()} group={group} onClose={onClose} xdccLoading={loading} />;
+  }, [item, watchlist]);
+  return <LookupPanel item={item} onClose={onClose} onGroup={onGroup} />;
 }
 
 const sourceName = (x: string) => ({ VIXSRC: 'VixSrc', RAIPLAY: 'RaiPlay', XDCC: 'XDCC' } as Record<string, string>)[x] ?? x;

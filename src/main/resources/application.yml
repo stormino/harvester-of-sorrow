@@ -21,6 +21,16 @@ hos:
     enabled: ${WATCHLIST_CHECK_ENABLED:true}
     cron: ${WATCHLIST_CHECK_CRON:0 0 7 * * *}
 
+  # "For you": suggestions from the library, Jellyfin, the watchlist and searches, refreshed nightly
+  suggestions:
+    enabled: ${SUGGESTIONS_ENABLED:true}
+    cron: ${SUGGESTIONS_CRON:0 30 4 * * *}
+
+  jellyfin:
+    url: ${JELLYFIN_URL:}
+    api-key: ${JELLYFIN_API_KEY:}
+    users: ${JELLYFIN_USERS:}
+
   extractor:
     base-url: https://vixsrc.to
 

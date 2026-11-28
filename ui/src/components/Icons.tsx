@@ -85,6 +85,16 @@ export const CheckIcon = ({ size, ...p }: P) => (
   <svg {...base(size, { strokeWidth: 2.4 })} {...p}><path d="M20 6 9 17l-5-5" /></svg>
 );
 
+export const SparkleIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
+);
+export const ThumbUpIcon = ({ size, filled, ...p }: P & { filled?: boolean }) => (
+  <svg {...base(size)} {...p}><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill={filled ? 'currentColor' : 'none'} /><path d="M7 10l4-7a2.5 2.5 0 0 1 2.5 3L13 9h6a2 2 0 0 1 2 2.3l-1.2 7.4A2.5 2.5 0 0 1 17.3 21H7" fill={filled ? 'currentColor' : 'none'} /></svg>
+);
+export const EyeIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+);
+
 export function ScytheLogo({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={(size * 40) / 34} viewBox="-5.0 -10.0 110.0 135.0" fill="currentColor" aria-hidden>

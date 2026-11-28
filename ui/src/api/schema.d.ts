@@ -667,6 +667,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suggestions/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Work out the suggestions again now (in the background) */
+        post: operations["refreshSuggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say what you think of a suggestion
+         * @description LIKE: more like this. DISMISS: not interested (also steers away from similar titles). SEEN: already seen it. DISMISS and SEEN take it off the list at once.
+         */
+        post: operations["suggestionFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a search (a signal for suggestions) */
+        post: operations["recordSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that a title was opened (a signal for suggestions) */
+        post: operations["recordOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current user's suggestions
+         * @description Opens on the last computed suggestions. The first time (or when they are older than two days) a run starts in the background and the status is COMPUTING: ask again in a few seconds.
+         */
+        get: operations["suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/feedback/{contentType}/{tmdbId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back what you said about a suggestion */
+        delete: operations["undoSuggestionFeedback"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1430,6 +1538,72 @@ export interface components {
             message?: string;
             /** @description A channel here needs the registered nick */
             needsAccount: boolean;
+        };
+        SuggestionItem: {
+            titleKey: string;
+            /** @enum {string} */
+            contentType: "MOVIE" | "TV";
+            /** Format: int32 */
+            tmdbId: number;
+            title: string;
+            originalTitle?: string;
+            /** Format: int32 */
+            year?: number;
+            releaseDate?: string;
+            overview?: string;
+            posterUrl?: string;
+            /** Format: double */
+            rating?: number;
+            /** Format: int32 */
+            votes: number;
+            reason: string;
+            tags: string[];
+            onVixSrc: boolean;
+            liked: boolean;
+        };
+        SuggestionRow: {
+            id: string;
+            kind: string;
+            title: string;
+            subtitle?: string;
+            items: components["schemas"]["SuggestionItem"][];
+        };
+        Suggestions: {
+            /** Format: date-time */
+            computedAt: string;
+            /** @description How many titles of each kind the suggestions are based on: watched, favourite, watchlist, opened, library, liked, seen, dismissed */
+            basedOn: {
+                [key: string]: number;
+            };
+            rows: components["schemas"]["SuggestionRow"][];
+        };
+        SuggestionsView: {
+            /** @enum {string} */
+            status: "READY" | "COMPUTING" | "EMPTY" | "UNAVAILABLE";
+            /** @description Null until the first run is done */
+            suggestions?: components["schemas"]["Suggestions"];
+            /** @description Jellyfin is connected (JELLYFIN_URL, JELLYFIN_API_KEY) */
+            jellyfin: boolean;
+            message?: string;
+        };
+        FeedbackRequest: {
+            /** @enum {string} */
+            contentType: "MOVIE" | "TV";
+            /** Format: int32 */
+            tmdbId: number;
+            /** @enum {string} */
+            verdict: "LIKE" | "DISMISS" | "SEEN";
+            title?: string;
+        };
+        SearchActivity: {
+            query: string;
+        };
+        OpenActivity: {
+            /** @enum {string} */
+            contentType: "MOVIE" | "TV";
+            /** Format: int32 */
+            tmdbId: number;
+            title?: string;
         };
     };
     responses: never;
@@ -2412,6 +2586,137 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    refreshSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionsView"];
+                };
+            };
+        };
+    };
+    suggestionFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionsView"];
+                };
+            };
+        };
+    };
+    recordSearch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchActivity"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenActivity"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionsView"];
+                };
+            };
+        };
+    };
+    undoSuggestionFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contentType: "MOVIE" | "TV";
+                tmdbId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionsView"];
+                };
             };
         };
     };

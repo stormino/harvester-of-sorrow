@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import type { SuggestionItem, Suggestions } from '../api/types';
+import { asWatchlistItem, basedOnLabel, findItem, updatedAgo, without } from './suggestions';
+
+const item = (key: string, title = key): SuggestionItem => ({
+  titleKey: key, contentType: key.startsWith('TV') ? 'TV' : 'MOVIE', tmdbId: Number(key.split(':')[1]), title,
+  votes: 100, reason: 'Because', tags: [], onVixSrc: false, liked: false,
+});
+const s: Suggestions = {
+  computedAt: '2026-11-28T10:00:00Z', basedOn: {},
+  rows: [
+    { id: 'top', kind: 'TOP', title: 'Top', items: [item('TV:1'), item('MOVIE:2')] },
+    { id: 'b', kind: 'BECAUSE', title: 'Because', items: [item('TV:3')] },
+  ],
+};
+
+describe('suggestions', () => {
+  it('says what they are based on', () => {
+    expect(basedOnLabel({ watched: 42, favourite: 1, watchlist: 5, dismissed: 3 }))
+      .toBe('Based on 42 watched · 1 favourite · 5 on your watchlist');
+    expect(basedOnLabel({})).toBe('');
+  });
+
+  it('says how old they are', () => {
+    const now = new Date('2026-11-28T13:30:00Z');
+    expect(updatedAgo('2026-11-28T13:29:30Z', now)).toBe('just now');
+    expect(updatedAgo('2026-11-28T13:00:00Z', now)).toBe('30 min ago');
+    expect(updatedAgo('2026-11-28T10:00:00Z', now)).toBe('3 h ago');
+    expect(updatedAgo('2026-11-27T10:00:00Z', now)).toBe('yesterday');
+  });
+
+  it('takes a title off and drops rows left empty', () => {
+    const after = without(s, 'TV:3');
+    expect(after.rows.map((r) => r.id)).toEqual(['top']);
+    expect(findItem(after, 'MOVIE:2')?.title).toBe('MOVIE:2');
+    expect(findItem(after, 'TV:3')).toBeUndefined();
+  });
+
+  it('opens as a title to look up, with its TMDB page', () => {
+    const w = asWatchlistItem({ ...item('TV:95480', 'Slow Horses'), originalTitle: 'Slow Horses UK' });
+    expect(w.titleKey).toBe('TV:95480');
+    expect(w.externalUrl).toBe('https://www.themoviedb.org/tv/95480');
+    expect(w.names).toEqual(['Slow Horses UK']);
+    expect(w.streams).toEqual([]);
+  });
+});

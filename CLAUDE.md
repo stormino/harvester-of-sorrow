@@ -21,6 +21,12 @@ docker run --rm -v $B/ui:/ui -w /ui node:22-alpine sh -c 'npm ci --no-audit --no
 - The `hos-m2` volume holds the Maven cache, so `-o` (offline) works. Drop `-o` when you add a dependency.
 - There is no CI test run on PRs. Run `mvn test` (and the ITs when you touch Spring wiring or controllers) before you open one.
 - After changing the API, regenerate the UI types: `ui/openapi.json` + `npm run gen:api` (`fetch:api` needs a running backend).
+  springdoc orders paths and lists differently on each run, so merge the new spec into the committed one, keeping
+  its order, to keep the diff to what changed. Give every new endpoint method a unique name (they become operationIds).
+- Try a feature on real data: build the image, then run it as a throwaway container on `home-server_proxy` with
+  a *copy* of the live DB, the live TMDB key (`docker inspect home-server-hos-1` env) and `/mnt/nsa320s/video` mounted
+  read-only. Take headless screenshots with `mcr.microsoft.com/playwright:v1.49.0-jammy`. Use `waitUntil: 'load'`:
+  the SSE stream means the page never goes network-idle.
 
 ## Layout
 
@@ -32,11 +38,14 @@ service/             queue (DownloadQueueService), HLS + ffmpeg pipeline, TMDB (
                      monitoring (library auto-queue), watchlist + daily availability check
 service/source       VixSrc (TMDB ids) and RaiPlay
 service/link         link downloads (MEGA etc., archives) and service/link/xdcc (IRC, DCC, passive DCC, UPnP)
-persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V8)
+service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring, rows), TmdbCatalog (own TMDB
+                     v3 client, append_to_response, cached), JellyfinClient, SuggestionStore (JdbcClient)
+persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V9)
 ```
 
 - Users: Authelia sets the `Remote-User` header. Per-user data (the watchlist) is keyed on it, with "default" when the header is missing.
-- Recent searches live only in the browser (`localStorage` key `hos-recent-searches`), not on the server.
+- Recent searches are kept in the browser (`localStorage` key `hos-recent-searches`). Since 7.9 the UI also posts
+  searches and opened titles to `/api/v1/activity/*` (table `user_activity`) as signals for suggestions.
 - Library = folders under `DOWNLOAD_TV_SHOWS_PATH` (and movies under `DOWNLOAD_MOVIES_PATH`). The `download_task` table is the download history.
 
 ## Conventions

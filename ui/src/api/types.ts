@@ -43,3 +43,8 @@ export type IrcIdentityRequest = S['IrcIdentityRequest'];
 export type IrcNetwork = S['IrcNetworkDto'];
 
 export type SearchType = 'MOVIES' | 'TV' | 'BOTH';
+export type SuggestionsView = S['SuggestionsView'];
+export type Suggestions = S['Suggestions'];
+export type SuggestionRow = S['SuggestionRow'];
+export type SuggestionItem = S['SuggestionItem'];
+export type SuggestionVerdict = S['FeedbackRequest']['verdict'];

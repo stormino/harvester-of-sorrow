@@ -1,0 +1,59 @@
+import type { SuggestionItem, Suggestions, WatchlistItem } from '../api/types';
+
+/** A suggestion as a not-yet-saved watchlist title, for the title panel (which looks it up by name). */
+export function asWatchlistItem(s: SuggestionItem): WatchlistItem {
+  return {
+    id: s.titleKey, titleKey: s.titleKey, contentType: s.contentType, tmdbId: s.tmdbId, title: s.title,
+    year: s.year, overview: s.overview, rating: s.rating, posterUrl: s.posterUrl,
+    externalUrl: `https://www.themoviedb.org/${s.contentType === 'TV' ? 'tv' : 'movie'}/${s.tmdbId}`,
+    streams: [], createdAt: '', releaseDate: s.releaseDate,
+    names: s.originalTitle ? [s.originalTitle] : [], waiting: false, availableSources: [], newlyAvailable: false,
+  };
+}
+
+const KINDS: [string, string, string][] = [
+  ['watched', 'watched', 'watched'],
+  ['favourite', 'favourite', 'favourites'],
+  ['liked', 'liked', 'liked'],
+  ['watchlist', 'on your watchlist', 'on your watchlist'],
+  ['opened', 'looked at', 'looked at'],
+  ['library', 'in the library', 'in the library'],
+];
+
+/** "Based on 42 watched · 6 favourites · 5 on your watchlist"; empty when there is nothing. */
+export function basedOnLabel(basedOn: Suggestions['basedOn'] | undefined): string {
+  if (!basedOn) return '';
+  const parts = KINDS.filter(([k]) => (basedOn[k] ?? 0) > 0)
+    .map(([k, one, many]) => `${basedOn[k]} ${basedOn[k] === 1 ? one : many}`);
+  return parts.length ? `Based on ${parts.join(' · ')}` : '';
+}
+
+/** "just now", "12 min ago", "3 h ago", "yesterday", "4 days ago". */
+export function updatedAgo(iso: string, now = new Date()): string {
+  const min = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);
+  if (min < 2) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
+/** The suggestions without one title (taken off after "not interested" or "seen it"). */
+export function without(s: Suggestions, titleKey: string): Suggestions {
+  return {
+    ...s,
+    rows: s.rows.map((r) => ({ ...r, items: r.items.filter((i) => i.titleKey !== titleKey) }))
+      .filter((r) => r.items.length > 0),
+  };
+}
+
+/** Finds a suggested title by key in any row. */
+export function findItem(s: Suggestions | undefined, titleKey: string | null): SuggestionItem | undefined {
+  if (!s || !titleKey) return undefined;
+  for (const r of s.rows) {
+    const i = r.items.find((x) => x.titleKey === titleKey);
+    if (i) return i;
+  }
+  return undefined;
+}
