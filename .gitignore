@@ -70,7 +70,6 @@ data/
 *.h2.db
 
 # AI
-CLAUDE.md
 .claude/
 
 # E2E tests
