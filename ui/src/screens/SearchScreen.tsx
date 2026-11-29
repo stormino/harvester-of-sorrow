@@ -123,6 +123,7 @@ export function SearchScreen() {
       return;
     }
     setRecent(pushRecent(query));
+    void api.recordSearch(query).catch(() => undefined); // a signal for "For you"
     if (query === q) {
       void streams.refetch();
       if (xdccEnabled) void xdcc.refetch();
@@ -218,7 +219,10 @@ export function SearchScreen() {
                 {band(g) === 1 && i > 0 && band(shown[i - 1]) === 0 && (
                   <div className={s.divider}><span>Other matches</span></div>
                 )}
-                <ResultCard g={g} xdccPending={xdcc.isFetching || altFetching} onOpen={() => update({ open: g.key })}
+                <ResultCard g={g} xdccPending={xdcc.isFetching || altFetching} onOpen={() => {
+                  update({ open: g.key });
+                  if (g.tmdbId != null) void api.recordOpen(g.contentType, g.tmdbId, g.title).catch(() => undefined);
+                }}
                   saved={!!watchlist.saved(g.key)} onToggleSave={() => void watchlist.toggle(g)} />
               </Fragment>
             ))}

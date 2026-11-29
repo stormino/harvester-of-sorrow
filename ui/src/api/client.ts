@@ -2,7 +2,7 @@ import type {
   CheckResult, ClearResult, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
   LinkProvider, LinkResolution, MonitoredShow, TmdbMatch, XdccSearch, XdccStatus,
   MonitoredShowRequest, SearchResult, SearchType, Settings, Source, SourcesInfo,
-  SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
+  SuggestionsView, SuggestionVerdict, SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
 } from './types';
 
 const BASE = '/api/v1';
@@ -57,6 +57,15 @@ export const api = {
   removeFromWatchlist: (id: string) => request<void>('DELETE', `/watchlist/${enc(id)}`),
   markWatchlistSeen: (id: string) => request<WatchlistItem>('POST', `/watchlist/${enc(id)}/seen`),
   checkWatchlist: () => request<WatchlistItem[]>('POST', '/watchlist/check'),
+  suggestions: () => request<SuggestionsView>('GET', '/suggestions'),
+  refreshSuggestions: () => request<SuggestionsView>('POST', '/suggestions/refresh'),
+  suggestionFeedback: (contentType: ContentType, tmdbId: number, verdict: SuggestionVerdict, title?: string) =>
+    request<SuggestionsView>('POST', '/suggestions/feedback', { contentType, tmdbId, verdict, title }),
+  undoSuggestionFeedback: (contentType: ContentType, tmdbId: number) =>
+    request<SuggestionsView>('DELETE', `/suggestions/feedback/${contentType}/${tmdbId}`),
+  recordSearch: (query: string) => request<void>('POST', '/activity/search', { query }),
+  recordOpen: (contentType: ContentType, tmdbId: number, title?: string) =>
+    request<void>('POST', '/activity/open', { contentType, tmdbId, title }),
   mediaInfo: (source: Source, contentType: ContentType, sourceRef: string) =>
     request<MediaInfo>('POST', '/content/media-info', { source, contentType, sourceRef }),
 

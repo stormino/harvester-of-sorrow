@@ -4,6 +4,20 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 8.0.0 — 2026-11-29
+
+### New
+- **For you: suggestions that help you discover.** A new tab with rows of films and shows picked for you:
+  top picks, "Because you watched…", "More from <director or creator>", recurring themes, hidden gems
+  (highly rated but little known), acclaimed titles in languages you rarely watch, film collections to
+  complete, and what is coming soon. Every title says why it is there, shows whether it can be downloaded
+  right away ("Ready"), and opens the usual title panel to download it or save it.
+- **It learns from you.** It uses your watchlist, the titles you open from Search, the library and, with
+  `JELLYFIN_URL` and `JELLYFIN_API_KEY`, what you actually watched and loved in Jellyfin. 👍 "More like this",
+  "Seen it" and ✕ "Not interested" on each title count from the next refresh. Titles you already know are
+  never suggested. Suggestions are per user and refresh every night (`SUGGESTIONS_CRON`) or on demand.
+- On the phone, the tab bar now has **For you** in place of **Settings**, which is still in the menu.
+
 ## 7.8.1 — 2026-11-28
 
 ### Fixed

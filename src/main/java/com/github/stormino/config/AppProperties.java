@@ -20,6 +20,8 @@ public class AppProperties {
     private Extractor extractor = new Extractor();
     private Monitoring monitoring = new Monitoring();
     private Watchlist watchlist = new Watchlist();
+    private Suggestions suggestions = new Suggestions();
+    private Jellyfin jellyfin = new Jellyfin();
     private Link link = new Link();
 
     @Data
@@ -84,6 +86,32 @@ public class AppProperties {
         /** When it runs (Spring cron), in the server's time zone. Default: 07:00, after the monitoring check. */
         @NotBlank
         private String cron = "0 0 7 * * *";
+    }
+
+    @Data
+    public static class Suggestions {
+        /** Whether the nightly refresh of every user's suggestions runs (the tab still works without it). */
+        private boolean enabled = true;
+        /** When it runs (Spring cron), in the server's time zone. Default: 04:30. */
+        @NotBlank
+        private String cron = "0 30 4 * * *";
+    }
+
+    @Data
+    public static class Jellyfin {
+        /** Jellyfin's address as HoS sees it, e.g. http://jellyfin:8096. Empty: Jellyfin is not used. */
+        private String url = "";
+        /** API key (Jellyfin Dashboard › API Keys). */
+        private String apiKey = "";
+        /**
+         * HoS user (Authelia's Remote-User) to Jellyfin user, "daniele=Daniele,anna=Anna". Users not
+         * listed match a Jellyfin user of the same name, ignoring case.
+         */
+        private String users = "";
+
+        public boolean isConfigured() {
+            return url != null && !url.isBlank() && apiKey != null && !apiKey.isBlank();
+        }
     }
 
     @Data

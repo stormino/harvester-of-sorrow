@@ -70,6 +70,19 @@ public class VixSrcAvailabilityService {
         return check("tv", tmdbId, languages);
     }
 
+    /**
+     * Every title VixSrc's catalogue lists (Italian audio, or the download language), from the
+     * cached lists: for checking many titles at once without probing each.
+     */
+    public Set<Integer> catalogue(boolean tv) {
+        String type = tv ? "tv" : "movie";
+        Set<Integer> all = new HashSet<>(getOrFetch(type, EPISODE_LIST_LANG));
+        properties.getDownload().getDefaultLanguageList().stream()
+                .filter(l -> !l.equals(EPISODE_LIST_LANG))
+                .forEach(l -> all.addAll(getOrFetch(type, l)));
+        return all;
+    }
+
     private AvailabilityResult check(String type, int tmdbId, Set<String> languages) {
         Set<String> available = new HashSet<>();
         for (String language : languages) {

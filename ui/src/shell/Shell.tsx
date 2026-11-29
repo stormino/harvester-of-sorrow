@@ -4,7 +4,7 @@ import { tightestDisk, useSystem } from '../api/queries';
 import { Button } from '../components/Button';
 import {
   BookmarkIcon, CloseIcon, DiskIcon, DownloadIcon, LibraryIcon, MenuIcon, MoonIcon, ScytheLogo, SearchIcon,
-  SettingsIcon, SunIcon,
+  SettingsIcon, SparkleIcon, SunIcon,
 } from '../components/Icons';
 import { NavItem, NavSection } from '../components/NavItem';
 import { ConnectionPill } from '../components/StatusBadge';
@@ -16,12 +16,14 @@ import { useWatchlist } from '../lib/useWatchlist';
 import { useTaskStream } from '../live/TaskStream';
 import s from './Shell.module.css';
 
-const NAV: { to: string; label: string; icon: (size: number) => ReactNode; testId: string }[] = [
+/** {@code tab: false}: in the sidebar and the drawer, not in the phone's bottom tab bar (five fit). */
+const NAV: { to: string; label: string; icon: (size: number) => ReactNode; testId: string; tab?: false }[] = [
   { to: '/', label: 'Search', icon: (n) => <SearchIcon size={n} />, testId: 'nav-search' },
+  { to: '/discover', label: 'For you', icon: (n) => <SparkleIcon size={n} />, testId: 'nav-discover' },
   { to: '/downloads', label: 'Downloads', icon: (n) => <DownloadIcon size={n} />, testId: 'nav-downloads' },
   { to: '/watchlist', label: 'Watchlist', icon: (n) => <BookmarkIcon size={n} />, testId: 'nav-watchlist' },
   { to: '/library', label: 'Library', icon: (n) => <LibraryIcon size={n} />, testId: 'nav-library' },
-  { to: '/settings', label: 'Settings', icon: (n) => <SettingsIcon size={n} />, testId: 'nav-settings' },
+  { to: '/settings', label: 'Settings', icon: (n) => <SettingsIcon size={n} />, testId: 'nav-settings', tab: false },
 ];
 
 const SIDEBAR_KEY = 'hos-sidebar';
@@ -130,7 +132,7 @@ export function Shell() {
 
       {isMobile && (
         <nav className={s.tabbar} aria-label="Tabs">
-          {NAV.map((n) => (
+          {NAV.filter((n) => n.tab !== false).map((n) => (
             <NavLink key={n.to} to={href(n.to)} end={n.to === '/'} title={n.label} aria-label={n.label}
               className={({ isActive: on }) => `${s.tab} ${on ? s.tabActive : ''}`}>
               {n.icon(24)}

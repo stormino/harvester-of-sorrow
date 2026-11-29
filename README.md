@@ -13,6 +13,8 @@ One container, one port, no authentication (run it behind your reverse proxy).
 - Multiple audio languages and subtitles per download, quality selection
 - Live queue: per-track progress, speed, ETA, cancel, retry, clear finished
 - TV library: monitor show folders and auto-queue new episodes
+- **For you**: suggestions picked from what you watch in Jellyfin, your watchlist, library and searches, built to
+  find things you don't know yet
 - Responsive UI (phone: bottom tab bar, cards), dark and light themes
 - REST API with OpenAPI docs at `/swagger-ui.html`
 
@@ -49,6 +51,10 @@ All settings are environment variables; the Settings screen shows them read-only
 | `MONITORING_LANGUAGE_WAIT_DAYS` | `7` | Days a new episode waits for audio in `DEFAULT_LANGUAGE` before it is downloaded anyway |
 | `WATCHLIST_CHECK_ENABLED` | `true` | Daily check of the watchlist titles no source had when they were saved |
 | `WATCHLIST_CHECK_CRON` | `0 0 7 * * *` | When that check runs (Spring cron, server time zone): 07:00 |
+| `SUGGESTIONS_ENABLED` | `true` | Nightly refresh of every user's "For you" suggestions (the tab works without it) |
+| `SUGGESTIONS_CRON` | `0 30 4 * * *` | When that refresh runs (Spring cron, server time zone): 04:30 |
+| `JELLYFIN_URL`, `JELLYFIN_API_KEY` | (none) | Jellyfin's address as HoS sees it (e.g. `http://jellyfin:8096`) and an API key (Jellyfin Dashboard › API Keys): suggestions then learn from what each user watched and marked as favourite |
+| `JELLYFIN_USERS` | (none) | HoS user to Jellyfin user, e.g. `daniele=Daniele,anna=Anna`, where the names differ; others match by name (any case) |
 | `RAIPLAY_USERNAME`, `RAIPLAY_PASSWORD` | (none) | Enable RaiPlay (both required) |
 | `XDCC_IRC_TLS` | `true` | Connect to IRC with TLS on port 6697 first (certificate checked); plain IRC on the link's port if that fails |
 | `XDCC_PASSIVE_PORTS` | (none) | Ports for bots that only offer passive DCC, e.g. `42010-42011` (one per concurrent XDCC download). Publish them in Docker and forward them on the router |
@@ -136,6 +142,30 @@ yet" or "Out 12 Dec 2026", so it can be saved to the watchlist. Every morning (`
 looks for the saved titles nothing could download yet: VixSrc by TMDB id, RaiPlay and XDCC by each of their
 names. A title that turns up gets an "Available for download" badge, and the Watchlist tab shows how many;
 "Find it" opens the search on it. "Check N waiting now" on the watchlist runs the check at any time.
+
+## For you (suggestions)
+
+The **For you** tab suggests films and shows per user (Authelia's `Remote-User`). Each suggestion says why
+it is there ("Like Slow Horses", "From Taylor Sheridan", "Hidden gem · 8.1★ from 900 votes").
+
+What it learns from, strongest first: Jellyfin favourites and what you watched (how much of a show, how
+recently), "More like this", the watchlist, titles you opened from Search, and the library (monitored shows,
+downloads, and the TV folders when Jellyfin is not connected). Anything you already know is never
+suggested. "Not interested" also steers away from similar titles.
+
+It builds a taste profile from those titles on TMDB: genres, keywords, directors, creators, writers, cast,
+language, country and decade. Then it collects candidates from several directions:
+- TMDB recommendations for your strongest titles;
+- other work by people who come back across your titles;
+- the rest of film collections you started;
+- the best-rated titles on your favourite themes;
+- acclaimed titles in languages you rarely watch ("Outside your bubble", which changes daily);
+- new and upcoming titles.
+
+Each candidate is scored on how well it matches your taste, how many directions found it, its rating (pulled
+towards the middle when few people voted) and how little known it is. The rows are picked for variety.
+"Ready" means VixSrc has it. Suggestions are worked out every night (`SUGGESTIONS_CRON`), and on **Refresh**.
+The first run for a user takes about half a minute.
 
 ## Troubleshooting
 
