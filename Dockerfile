@@ -1,5 +1,8 @@
+# The UI and the jar are the same on every CPU, so they are built once on the build machine's own
+# platform ($BUILDPLATFORM); only the small runtime stage is built per target platform.
+
 # Stage 1: build the React UI
-FROM node:22-alpine AS ui
+FROM --platform=$BUILDPLATFORM node:22-alpine AS ui
 WORKDIR /ui
 COPY ui/package.json ui/package-lock.json ui/.npmrc ./
 RUN npm ci --no-audit --no-fund
@@ -7,7 +10,7 @@ COPY ui/ ./
 RUN npm run build
 
 # Stage 2: build the Spring Boot jar (with the UI under static/)
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
 # Retry settings for Maven Central (rate limits answer 429)
