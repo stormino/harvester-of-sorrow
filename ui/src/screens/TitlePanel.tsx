@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { sourceLabel } from '../components/Badge';
 import { Dialog } from '../components/Dialog';
-import { StarIcon } from '../components/Icons';
+import { SearchIcon, StarIcon } from '../components/Icons';
 import { bestRelease, notYetLabel, type TitleGroup } from '../lib/titles';
 import { useWatchlist } from '../lib/useWatchlist';
 import { SaveButton, TrailerLink } from './TitleActions';
@@ -13,12 +13,16 @@ import s from './TitlePanel.module.css';
 type Tab = string;
 
 /** Everything about one title: details, and one tab per place it can be downloaded from. */
-export function TitlePanel({ group, onClose, xdccLoading, extraActions }: {
+export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesLoading, onSearchXdcc }: {
   group: TitleGroup; onClose: () => void;
   /** XDCC releases are still being looked up (title opened from the watchlist). */
   xdccLoading?: boolean;
   /** More buttons next to the trailer and watchlist ones (the suggestions' feedback). */
   extraActions?: ReactNode;
+  /** VixSrc and RaiPlay are still being asked. */
+  sourcesLoading?: boolean;
+  /** XDCC is not looked up here: this button opens the search page instead. */
+  onSearchXdcc?: () => void;
 }) {
   const watchlist = useWatchlist();
   const tabs: { id: Tab; label: string; note: string }[] = [
@@ -85,7 +89,8 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions }: {
       )}
       {tabs.length === 1 && <div className={s.single}>Download from <strong>{tabs[0].label}</strong></div>}
 
-      {tabs.length === 0 && (
+      {tabs.length === 0 && sourcesLoading && <div className={s.single}>Looking for {group.title} on VixSrc and RaiPlay…</div>}
+      {tabs.length === 0 && !sourcesLoading && (
         <div className={s.notYet} data-testid="not-yet-panel">
           <strong>{notYetLabel(group.releaseDate)}</strong>
           {saved
@@ -100,6 +105,14 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions }: {
         : group.xdcc.length === 0 && xdccLoading
           ? <div className={s.single}>Searching XDCC for {group.title}…</div>
           : <XdccReleases group={group} onQueued={onClose} />}
+      {onSearchXdcc && !sourcesLoading && (
+        <div className={s.xdccSearch}>
+          <span>Looking for a particular release, quality or language?</span>
+          <button type="button" className={s.xdccSearchBtn} onClick={onSearchXdcc} data-testid="search-xdcc">
+            <SearchIcon size={14} /> Search XDCC
+          </button>
+        </div>
+      )}
     </Dialog>
   );
 }

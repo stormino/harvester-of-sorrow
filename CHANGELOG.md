@@ -4,6 +4,17 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 8.2.0 — 2026-11-29
+
+### New
+- **Less like this.** A thumbs-down next to the thumbs-up on every suggestion: it takes the title off the list
+  and steers future suggestions away from similar titles, more strongly than "Not interested" (which now just
+  means "not this one").
+
+### Changed
+- Opening a title from For you no longer searches XDCC straight away: it shows what VixSrc and RaiPlay have,
+  with a **Search XDCC** button that opens the search page already filled in.
+
 ## 8.1.0 — 2026-11-29
 
 ### New

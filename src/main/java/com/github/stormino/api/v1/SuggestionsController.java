@@ -58,8 +58,9 @@ public class SuggestionsController {
     }
 
     @Operation(summary = "Say what you think of a suggestion",
-            description = "LIKE: more like this. DISMISS: not interested (also steers away from similar titles). "
-                    + "SEEN: already seen it. DISMISS and SEEN take it off the list at once.")
+            description = "LIKE: more like this. DISLIKE: less like this (steers away from similar titles). "
+                    + "DISMISS: not interested in this one (steers away a little). SEEN: already seen it. "
+                    + "All but LIKE take it off the list at once.")
     @PostMapping("/api/v1/suggestions/feedback")
     public SuggestionService.View suggestionFeedback(@Parameter(hidden = true) @RequestHeader(value = USER_HEADER, required = false) String user,
                                            @Valid @RequestBody FeedbackRequest req) {
