@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { api } from '../api/client';
 import type { SuggestionItem, SuggestionRow, SuggestionsView, SuggestionVerdict } from '../api/types';
 import { Button } from '../components/Button';
-import { ChevronIcon, CloseIcon, DownloadIcon, EyeIcon, InfoIcon, RetryIcon, SparkleIcon, StarIcon, ThumbUpIcon } from '../components/Icons';
+import { ChevronIcon, CloseIcon, DownloadIcon, EyeIcon, InfoIcon, RetryIcon, SparkleIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { asWatchlistItem, basedOnLabel, featured, findItem, largePoster, updatedAgo, without } from '../lib/suggestions';
 import { useWatchlist } from '../lib/useWatchlist';
@@ -71,7 +71,8 @@ export function DiscoverScreen() {
     try {
       set(await api.suggestionFeedback(i.contentType, i.tmdbId, v, i.title));
       const msg = v === 'LIKE' ? `More like ${i.title}, from the next refresh`
-        : v === 'SEEN' ? `${i.title}: marked as seen` : `${i.title}: not for you`;
+        : v === 'DISLIKE' ? `Less like ${i.title}, from the next refresh`
+          : v === 'SEEN' ? `${i.title}: marked as seen` : `${i.title}: not interested`;
       toast(msg, 'contrast', {
         action: {
           label: 'Undo', onClick: async () => {
@@ -157,7 +158,7 @@ export function DiscoverScreen() {
       </div>
 
       {open && (
-        <LookupPanel key={open.titleKey} item={asWatchlistItem(open)} onClose={close}
+        <LookupPanel key={open.titleKey} item={asWatchlistItem(open)} onClose={close} xdcc="on-demand"
           extraActions={<Feedback item={open} onVerdict={verdict} labelled />} />
       )}
     </div>
@@ -310,7 +311,7 @@ function Card({ item, onOpen, onVerdict }: { item: SuggestionItem; onOpen: () =>
       <button type="button" className={s.hit} onClick={onOpen} aria-label={`${item.title}${item.year ? ` (${item.year})` : ''}`} />
       <div className={s.peek}>
         <div className={s.peekActions}>
-          <SaveButton saved={saved} title={item.title} className={s.circle} size={14}
+          <SaveButton saved={saved} title={item.title} className={s.circle} size={13}
             onToggle={() => void watchlist.toggle(saveable(item))} />
           <Feedback item={item} onVerdict={(_, v) => onVerdict(v)} round small />
         </div>
@@ -326,12 +327,12 @@ function Card({ item, onOpen, onVerdict }: { item: SuggestionItem; onOpen: () =>
   );
 }
 
-/** "More like this", "Seen it" and "Not interested". */
+/** "More like this", "Less like this", "Seen it" and "Not interested". */
 function Feedback({ item, onVerdict, round, small, labelled }: {
   item: SuggestionItem; onVerdict: Verdict; round?: boolean; small?: boolean; labelled?: boolean;
 }) {
   const cls = `${round ? s.circle : s.chip} ${small ? s.circleSm : ''}`;
-  const size = small ? 14 : 16;
+  const size = small ? 13 : 16;
   const act = (v: SuggestionVerdict) => (e: React.MouseEvent) => { e.stopPropagation(); onVerdict(item, v); };
   return (
     <>
@@ -339,11 +340,14 @@ function Feedback({ item, onVerdict, round, small, labelled }: {
         title="More like this" aria-label={`More like ${item.title}`} onClick={act('LIKE')}>
         <ThumbUpIcon size={size} filled={item.liked} />{labelled && <span>More like this</span>}
       </button>
+      <button type="button" className={cls} title="Less like this" aria-label={`Less like ${item.title}`} onClick={act('DISLIKE')}>
+        <ThumbDownIcon size={size} />{labelled && <span>Less like this</span>}
+      </button>
       <button type="button" className={cls} title="Seen it" aria-label={`Seen ${item.title}`} onClick={act('SEEN')}>
         <EyeIcon size={size} />{labelled && <span>Seen it</span>}
       </button>
       <button type="button" className={cls} title="Not interested" aria-label={`Not interested in ${item.title}`} onClick={act('DISMISS')}>
-        <CloseIcon size={size} />{labelled && <span>Not for me</span>}
+        <CloseIcon size={size} />{labelled && <span>Not interested</span>}
       </button>
     </>
   );

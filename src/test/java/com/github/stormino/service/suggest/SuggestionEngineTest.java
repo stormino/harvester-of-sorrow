@@ -214,11 +214,24 @@ class SuggestionEngineTest {
     }
 
     @Test
+    void aDislikeOutweighsEverythingElseAboutATitle() {
+        Map<String, SuggestionEngine.Known> known = SuggestionEngine.merge(List.of(
+                new Signal(TV, 7, "Show", Signal.Kind.WATCHED, 1, NOW),
+                new Signal(TV, 7, "Show", Signal.Kind.DISLIKED, 1, NOW),
+                new Signal(TV, 8, "Other", Signal.Kind.DISMISSED, 1, NOW)), NOW);
+        assertEquals(Signal.Kind.DISLIKED.weight, known.get("TV:7").weight());
+        assertTrue(known.get("TV:7").weight() < known.get("TV:8").weight());
+        assertTrue(known.get("TV:8").weight() < 0);
+    }
+
+    @Test
     void feedbackEditsTheKeptSuggestions() {
         Suggestions s = run();
         String key = s.rows().get(0).items().get(0).titleKey();
         Suggestions dismissed = SuggestionService.edit(s, key, SuggestionStore.Verdict.DISMISS);
         assertTrue(all(dismissed).stream().noneMatch(i -> i.titleKey().equals(key)));
+        assertTrue(all(SuggestionService.edit(s, key, SuggestionStore.Verdict.DISLIKE)).stream()
+                .noneMatch(i -> i.titleKey().equals(key)));
         Suggestions liked = SuggestionService.edit(s, key, SuggestionStore.Verdict.LIKE);
         assertTrue(all(liked).stream().filter(i -> i.titleKey().equals(key)).allMatch(Suggestions.Item::liked));
         assertFalse(all(SuggestionService.edit(liked, key, null)).stream().anyMatch(Suggestions.Item::liked));

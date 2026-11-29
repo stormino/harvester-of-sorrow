@@ -91,6 +91,10 @@ export const SparkleIcon = ({ size, ...p }: P) => (
 export const ThumbUpIcon = ({ size, filled, ...p }: P & { filled?: boolean }) => (
   <svg {...base(size)} {...p}><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill={filled ? 'currentColor' : 'none'} /><path d="M7 10l4-7a2.5 2.5 0 0 1 2.5 3L13 9h6a2 2 0 0 1 2 2.3l-1.2 7.4A2.5 2.5 0 0 1 17.3 21H7" fill={filled ? 'currentColor' : 'none'} /></svg>
 );
+/** The thumb turned down: "less like this". */
+export const ThumbDownIcon = ({ size, style, ...p }: P) => (
+  <ThumbUpIcon size={size} style={{ transform: 'rotate(180deg)', ...style }} {...p} />
+);
 export const EyeIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
 );

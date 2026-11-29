@@ -695,7 +695,7 @@ export interface paths {
         put?: never;
         /**
          * Say what you think of a suggestion
-         * @description LIKE: more like this. DISMISS: not interested (also steers away from similar titles). SEEN: already seen it. DISMISS and SEEN take it off the list at once.
+         * @description LIKE: more like this. DISLIKE: less like this (steers away from similar titles). DISMISS: not interested in this one (steers away a little). SEEN: already seen it. All but LIKE take it off the list at once.
          */
         post: operations["suggestionFeedback"];
         delete?: never;
@@ -1594,7 +1594,7 @@ export interface components {
             /** Format: int32 */
             tmdbId: number;
             /** @enum {string} */
-            verdict: "LIKE" | "DISMISS" | "SEEN";
+            verdict: "LIKE" | "DISLIKE" | "DISMISS" | "SEEN";
             title?: string;
         };
         SearchActivity: {

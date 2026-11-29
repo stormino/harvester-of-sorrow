@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -182,8 +183,9 @@ public class SuggestionEngine {
                 Collectors.toList()));
         Map<String, Known> out = new LinkedHashMap<>();
         byKey.forEach((key, list) -> {
-            boolean disliked = list.stream().anyMatch(s -> s.kind() == Signal.Kind.DISMISSED);
-            double w = disliked ? Signal.Kind.DISMISSED.weight
+            // A "less like this" or "not interested" outweighs anything else about the title
+            OptionalDouble against = list.stream().mapToDouble(s -> s.kind().weight).filter(x -> x < 0).min();
+            double w = against.isPresent() ? against.getAsDouble()
                     : list.stream().mapToDouble(s -> s.weight(now)).sum();
             Signal lead = list.stream().max(Comparator.comparingDouble(s -> s.kind().weight)).orElseThrow();
             String title = list.stream().map(Signal::title).filter(t -> t != null && !t.isBlank()).findFirst().orElse(null);

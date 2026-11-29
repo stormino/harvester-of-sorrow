@@ -22,7 +22,10 @@ public record Signal(ContentType type, int tmdbId, String title, Kind kind, doub
         OPENED(0.8, 30, "looked at"),
         SEEN(0.6, 365, "have seen"),
         LIBRARY(0.4, 0, "have"),
-        DISMISSED(-2.0, 365, "dismissed");
+        /** "Not interested": off the list, and a gentle push away from titles like it. */
+        DISMISSED(-1.0, 365, "dismissed"),
+        /** "Less like this": a strong push away from titles like it. */
+        DISLIKED(-3.0, 365, "disliked");
 
         final double weight;
         final int halfLifeDays;

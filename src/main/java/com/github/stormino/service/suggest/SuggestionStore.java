@@ -17,7 +17,7 @@ public class SuggestionStore {
 
     static final int KEEP_ACTIVITY = 400;
 
-    public enum Verdict { LIKE, DISMISS, SEEN }
+    public enum Verdict { LIKE, DISLIKE, DISMISS, SEEN }
 
     public record Feedback(ContentType type, int tmdbId, Verdict verdict, String title, Instant at) {
     }

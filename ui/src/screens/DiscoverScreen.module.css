@@ -181,7 +181,7 @@
   background: linear-gradient(0deg, rgba(8, 8, 12, 0.97) 0%, rgba(8, 8, 12, 0.9) 55%, rgba(8, 8, 12, 0) 100%);
   opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.peekActions { display: flex; gap: 5px; margin-bottom: 8px; pointer-events: auto; }
+.peekActions { display: flex; gap: 4px; margin-bottom: 8px; pointer-events: auto; }
 .peekTitle {
   margin: 0; font-size: 13px; font-weight: 800; line-height: 1.2;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -202,7 +202,7 @@
 }
 .circle:hover { border-color: #fff; transform: scale(1.08); }
 .circleSm { width: 30px; height: 30px; }
-.peek .circle { width: 30px; height: 30px; border-radius: 50%; }
+.peek .circle { width: 27px; height: 27px; border-radius: 50%; border-width: 1.3px; }
 .circle.on { color: var(--brand); border-color: var(--brand); }
 .chip {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 11px;

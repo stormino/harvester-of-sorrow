@@ -167,6 +167,7 @@ public class SuggestionService {
         for (SuggestionStore.Feedback f : store.feedback(user)) {
             Signal.Kind kind = switch (f.verdict()) {
                 case LIKE -> Signal.Kind.LIKED;
+                case DISLIKE -> Signal.Kind.DISLIKED;
                 case DISMISS -> Signal.Kind.DISMISSED;
                 case SEEN -> Signal.Kind.SEEN;
             };
@@ -216,7 +217,7 @@ public class SuggestionService {
     }
 
     /**
-     * "More like this" marks the title; "not interested" and "seen it" take it off the tab at once.
+     * "More like this" marks the title; "less like this", "not interested" and "seen it" take it off the tab at once.
      * All three count from the next run.
      */
     public View feedback(String user, ContentType type, int tmdbId, SuggestionStore.Verdict verdict, String title) {
