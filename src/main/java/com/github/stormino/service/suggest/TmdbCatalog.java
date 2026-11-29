@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class TmdbCatalog {
 
     static final String POSTER_BASE = "https://image.tmdb.org/t/p/w342";
+    static final String BACKDROP_BASE = "https://image.tmdb.org/t/p/w1280";
     private static final Duration TTL = Duration.ofDays(3);
 
     private final OkHttpClient http;
@@ -117,7 +118,7 @@ public class TmdbCatalog {
             countries.add(tv ? c.asString("") : c.path("iso_3166_1").asString(""));
         }
         title = new Candidate(title.type(), title.tmdbId(), title.title(), title.originalTitle(), title.year(),
-                title.releaseDate(), title.overview(), title.posterUrl(), title.popularity(), title.voteAverage(),
+                title.releaseDate(), title.overview(), title.posterUrl(), title.backdropUrl(), title.popularity(), title.voteAverage(),
                 title.voteCount(), genreIds.isEmpty() ? title.genreIds() : genreIds, title.originalLanguage(),
                 countries.isEmpty() ? title.countries() : countries);
 
@@ -191,6 +192,7 @@ public class TmdbCatalog {
         String date = n.path(tv ? "first_air_date" : "release_date").asString("");
         Integer year = date.length() >= 4 && date.substring(0, 4).matches("\\d{4}") ? Integer.parseInt(date.substring(0, 4)) : null;
         String poster = n.path("poster_path").asString("");
+        String backdrop = n.path("backdrop_path").asString("");
         List<Integer> genres = new ArrayList<>();
         for (JsonNode g : n.path("genre_ids")) {
             genres.add(g.asInt());
@@ -203,6 +205,7 @@ public class TmdbCatalog {
         return Optional.of(new Candidate(t, n.path("id").asInt(), title,
                 n.path(tv ? "original_name" : "original_title").asString(null), year, date.isEmpty() ? null : date,
                 overview.isBlank() ? null : overview, poster.isEmpty() ? null : POSTER_BASE + poster,
+                backdrop.isEmpty() ? null : BACKDROP_BASE + backdrop,
                 n.path("popularity").asDouble(0), n.path("vote_average").asDouble(0), n.path("vote_count").asInt(0),
                 genres, n.path("original_language").asString(null), countries));
     }

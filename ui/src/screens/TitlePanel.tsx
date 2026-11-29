@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { sourceLabel } from '../components/Badge';
 import { Dialog } from '../components/Dialog';
 import { StarIcon } from '../components/Icons';
@@ -13,10 +13,12 @@ import s from './TitlePanel.module.css';
 type Tab = string;
 
 /** Everything about one title: details, and one tab per place it can be downloaded from. */
-export function TitlePanel({ group, onClose, xdccLoading }: {
+export function TitlePanel({ group, onClose, xdccLoading, extraActions }: {
   group: TitleGroup; onClose: () => void;
   /** XDCC releases are still being looked up (title opened from the watchlist). */
   xdccLoading?: boolean;
+  /** More buttons next to the trailer and watchlist ones (the suggestions' feedback). */
+  extraActions?: ReactNode;
 }) {
   const watchlist = useWatchlist();
   const tabs: { id: Tab; label: string; note: string }[] = [
@@ -65,6 +67,7 @@ export function TitlePanel({ group, onClose, xdccLoading }: {
               <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
               <SaveButton labelled saved={!!saved} title={group.title}
                 onToggle={() => void watchlist.toggle(group)} />
+              {extraActions}
             </div>
           </div>
         </div>

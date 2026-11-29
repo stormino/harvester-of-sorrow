@@ -33,12 +33,14 @@ public record Suggestions(
     @Schema(name = "SuggestionItem")
     public record Item(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String titleKey, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ContentType contentType, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int tmdbId,
                        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title, String originalTitle, Integer year, String releaseDate, String overview,
-                       String posterUrl, Double rating, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int votes, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String reason,
+                       String posterUrl,
+                       @Schema(description = "A wide still (w1280), for the featured title") String backdropUrl,
+                       Double rating, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int votes, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String reason,
                        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean onVixSrc, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean liked) {
 
         Item withLiked(boolean value) {
             return new Item(titleKey, contentType, tmdbId, title, originalTitle, year, releaseDate, overview, posterUrl,
-                    rating, votes, reason, tags, onVixSrc, value);
+                    backdropUrl, rating, votes, reason, tags, onVixSrc, value);
         }
     }
 }

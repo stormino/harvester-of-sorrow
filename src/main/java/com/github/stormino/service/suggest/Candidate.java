@@ -9,7 +9,7 @@ import java.util.List;
  * it, without its keywords and people (see {@link TitleDetails}).
  */
 public record Candidate(ContentType type, int tmdbId, String title, String originalTitle, Integer year,
-                        String releaseDate, String overview, String posterUrl, double popularity,
+                        String releaseDate, String overview, String posterUrl, String backdropUrl, double popularity,
                         double voteAverage, int voteCount, List<Integer> genreIds, String originalLanguage,
                         List<String> countries) {
 

@@ -671,7 +671,7 @@ public class SuggestionEngine {
         }
         return new Suggestions.Item(c.key(), c.type(), c.tmdbId(), c.title(),
                 c.originalTitle() != null && !c.originalTitle().equals(c.title()) ? c.originalTitle() : null,
-                c.year(), c.releaseDate(), c.overview(), c.posterUrl(),
+                c.year(), c.releaseDate(), c.overview(), c.posterUrl(), c.backdropUrl(),
                 c.voteCount() >= 10 ? Math.round(c.voteAverage() * 10) / 10.0 : null, c.voteCount(), reason,
                 tags.stream().filter(t -> t != null && !t.isBlank()).distinct().toList(),
                 onVixSrc.test(c.type(), c.tmdbId()), false);

@@ -57,3 +57,17 @@ export function findItem(s: Suggestions | undefined, titleKey: string | null): S
   }
   return undefined;
 }
+
+/** The titles the top of the tab features in turn: the best few picks that have a wide image. */
+export function featured(s: Suggestions | undefined, count = 5): SuggestionItem[] {
+  if (!s) return [];
+  const top = s.rows.find((r) => r.kind === 'TOP') ?? s.rows[0];
+  if (!top) return [];
+  const wide = top.items.filter((i) => i.backdropUrl);
+  return (wide.length ? wide : top.items.filter((i) => i.posterUrl)).slice(0, count);
+}
+
+/** The same TMDB poster at a size fit for a phone-wide picture. */
+export function largePoster(url: string | undefined): string | undefined {
+  return url?.replace('/t/p/w342/', '/t/p/w780/');
+}

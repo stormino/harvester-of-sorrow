@@ -3464,6 +3464,10 @@
                     "posterUrl": {
                         "type": "string"
                     },
+                    "backdropUrl": {
+                        "type": "string",
+                        "description": "A wide still (w1280), for the featured title"
+                    },
                     "rating": {
                         "type": "number",
                         "format": "double"

@@ -1552,6 +1552,8 @@ export interface components {
             releaseDate?: string;
             overview?: string;
             posterUrl?: string;
+            /** @description A wide still (w1280), for the featured title */
+            backdropUrl?: string;
             /** Format: double */
             rating?: number;
             /** Format: int32 */

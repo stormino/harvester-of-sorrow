@@ -27,7 +27,7 @@ class TmdbCatalogTest {
 
     static final String MOVIE = """
             {"id": 603, "title": "The Matrix", "original_title": "The Matrix", "release_date": "1999-03-31",
-             "overview": "A hacker.", "poster_path": "/m.jpg", "popularity": 80.5, "vote_average": 8.2, "vote_count": 25000,
+             "overview": "A hacker.", "poster_path": "/m.jpg", "backdrop_path": "/b.jpg", "popularity": 80.5, "vote_average": 8.2, "vote_count": 25000,
              "original_language": "en", "genres": [{"id": 28, "name": "Action"}, {"id": 878, "name": "Science Fiction"}],
              "production_countries": [{"iso_3166_1": "US"}],
              "belongs_to_collection": {"id": 2344, "name": "The Matrix Collection"},
@@ -90,6 +90,7 @@ class TmdbCatalogTest {
         assertEquals(List.of(28, 878), d.title().genreIds());
         assertEquals(List.of("US"), d.title().countries());
         assertEquals("https://image.tmdb.org/t/p/w342/m.jpg", d.title().posterUrl());
+        assertEquals("https://image.tmdb.org/t/p/w1280/b.jpg", d.title().backdropUrl());
         assertEquals(List.of("artificial intelligence", "dystopia"), d.keywords().stream().map(TitleDetails.Feature::name).toList());
         assertEquals(List.of("Lana Wachowski:director", "Keanu Reeves:cast"),
                 d.people().stream().map(p -> p.name() + ":" + p.role()).toList());

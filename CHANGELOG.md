@@ -4,6 +4,16 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 8.1.0 — 2026-11-29
+
+### New
+- **For you, redesigned.** A big featured title at the top (it changes every few seconds) with its backdrop,
+  why it was picked, and Get it / Watchlist / more like this / seen it / not for me. Below it, a Top 10 with big
+  numbers, then rows of posters that slide sideways with no scrollbar: arrows appear at the edges when you point
+  at a row, and pointing at a poster grows it and shows its rating, the reason and the buttons.
+- On a phone the featured title is a poster card, and "More like this", "Seen it" and "Not for me" are in the
+  panel that opens when you tap a title.
+
 ## 8.0.0 — 2026-11-29
 
 ### New
