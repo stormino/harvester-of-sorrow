@@ -65,6 +65,8 @@ persistence          JDBC repositories on SQLite; migrations in resources/db/mig
    `ui/package.json`, `ui/package-lock.json` (2 places) and `ui/openapi.json`. Then PR and merge.
 3. Tag `vX.Y.Z` on the merge commit and push it. `docker-publish.yml` builds `ghcr.io/stormino/harvester-of-sorrow:X.Y.Z`.
    A Maven Central 429 / "artifact absent" failure is transient: `gh run rerun <id> --failed`.
+   Images are built only from tags (amd64 + arm64; the UI and the jar are compiled once, natively, via
+   `--platform=$BUILDPLATFORM`). Pull requests build amd64 only, without pushing; merges to main build nothing.
 4. Run `gh release create vX.Y.Z --notes-file <the CHANGELOG section + a link to CHANGELOG.md>`.
 
 A docs-only or tooling-only change (like this file) needs no release: PR and merge only.
