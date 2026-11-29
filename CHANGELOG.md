@@ -4,7 +4,7 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## 7.9.0 — 2026-11-28
+## 8.0.0 — 2026-11-29
 
 ### New
 - **For you: suggestions that help you discover.** A new tab with rows of films and shows picked for you:

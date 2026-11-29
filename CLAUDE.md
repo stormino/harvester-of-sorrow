@@ -44,7 +44,7 @@ persistence          JDBC repositories on SQLite; migrations in resources/db/mig
 ```
 
 - Users: Authelia sets the `Remote-User` header. Per-user data (the watchlist) is keyed on it, with "default" when the header is missing.
-- Recent searches are kept in the browser (`localStorage` key `hos-recent-searches`). Since 7.9 the UI also posts
+- Recent searches are kept in the browser (`localStorage` key `hos-recent-searches`). Since 8.0 the UI also posts
   searches and opened titles to `/api/v1/activity/*` (table `user_activity`) as signals for suggestions.
 - Library = folders under `DOWNLOAD_TV_SHOWS_PATH` (and movies under `DOWNLOAD_MOVIES_PATH`). The `download_task` table is the download history.
 
