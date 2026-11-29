@@ -74,7 +74,7 @@ class SuggestionEngineTest {
 
     static Candidate c(ContentType type, int id, String title, List<Integer> genres, String lang, double popularity,
                        double rating, int votes) {
-        return new Candidate(type, id, title, title, 2020, "2020-01-01", "About " + title, "https://img/" + id + ".jpg",
+        return new Candidate(type, id, title, title, 2020, "2020-01-01", "About " + title, "https://img/" + id + ".jpg", "https://img/b" + id + ".jpg",
                 popularity, rating, votes, genres, lang, List.of("GB"));
     }
 

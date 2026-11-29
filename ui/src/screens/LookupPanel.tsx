@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 import { api } from '../api/client';
 import type { WatchlistItem } from '../api/types';
 import type { TitleGroup } from '../lib/titles';
@@ -10,8 +10,8 @@ import { TitlePanel } from './TitlePanel';
  * The title panel for a title known by name only (saved to the watchlist, suggested): a fresh
  * search by title finds where it can be downloaded now, the same way as on the search page.
  */
-export function LookupPanel({ item, onClose, onGroup }: {
-  item: WatchlistItem; onClose: () => void;
+export function LookupPanel({ item, onClose, onGroup, extraActions }: {
+  item: WatchlistItem; onClose: () => void; extraActions?: ReactNode;
   /** Called with what the search found once it is back (the watchlist keeps better details). */
   onGroup?: (group: TitleGroup) => void;
 }) {
@@ -39,5 +39,6 @@ export function LookupPanel({ item, onClose, onGroup }: {
   }, [streams.data, group, onGroup]);
 
   // Remount when sources arrive, so the panel opens on VixSrc rather than staying on XDCC
-  return <TitlePanel key={group.streams.map((x) => x.source).join()} group={group} onClose={onClose} xdccLoading={loading} />;
+  return <TitlePanel key={group.streams.map((x) => x.source).join()} group={group} onClose={onClose} xdccLoading={loading}
+    extraActions={extraActions} />;
 }

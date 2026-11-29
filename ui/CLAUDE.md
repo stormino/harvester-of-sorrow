@@ -19,7 +19,7 @@ docker run --rm -v $B/ui:/ui -w /ui node:22-alpine sh -c 'npm ci --no-audit --no
 - `src/api/schema.d.ts`: generated from `openapi.json`, never edit by hand (`npm run gen:api`). `client.ts` is the fetch wrapper (RFC 7807 errors). `queries.ts` holds the hooks and the query `keys`.
 - `src/live`: the single SSE connection (`TaskStream`) and its pure reducer. Download state comes from here, not from polling.
 - `src/components`: the design system (Button, Chip, Badge, Dialog, Segmented, Switch, Toast, Icons). Use these and the CSS tokens in `src/styles/tokens` (colors, spacing, typography). Don't hard-code colors; both dark and light themes must work.
-- `src/screens`: one screen per tab, with CSS modules next to them. `TitlePanel` / `TitleActions` / `XdccReleases` are the shared title detail and download actions; reuse them for any list of titles. `LookupPanel` opens a title known only by name and TMDB id (watchlist, suggestions): it searches again to find where to download it.
+- `src/screens`: one screen per tab, with CSS modules next to them. `TitlePanel` / `TitleActions` / `XdccReleases` are the shared title detail and download actions; reuse them for any list of titles. `LookupPanel` opens a title known only by name and TMDB id (watchlist, suggestions): it searches again to find where to download it. Both take `extraActions` for more buttons in the panel header.
 - `src/lib`: pure helpers with vitest tests beside them (`*.test.ts`). Put logic here so it can be tested without rendering.
 
 ## Habits
