@@ -775,6 +775,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rotten Tomatoes scores of some titles
+         * @description Answers at once with the scores already known. Titles never looked up are fetched in the background and listed in `pending`: ask again in a few seconds.
+         */
+        get: operations["ratings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1606,6 +1626,28 @@ export interface components {
             /** Format: int32 */
             tmdbId: number;
             title?: string;
+        };
+        Ratings: {
+            /** @description MDBLIST_API_KEY is set */
+            available: boolean;
+            /** @description Scores by title key ("MOVIE:603"); titles without a score are left out */
+            ratings: {
+                [key: string]: components["schemas"]["TitleRating"];
+            };
+            /** @description Titles being looked up now: ask again in a few seconds */
+            pending: string[];
+        };
+        TitleRating: {
+            /**
+             * Format: int32
+             * @description Critics' Tomatometer, 0-100
+             */
+            tomatometer?: number;
+            /**
+             * Format: int32
+             * @description Audience Popcornmeter, 0-100
+             */
+            audience?: number;
         };
     };
     responses: never;
@@ -2718,6 +2760,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SuggestionsView"];
+                };
+            };
+        };
+    };
+    ratings: {
+        parameters: {
+            query?: {
+                /** @description Title keys, e.g. MOVIE:603,TV:1399 (at most 200 are used) */
+                titles?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Ratings"];
                 };
             };
         };

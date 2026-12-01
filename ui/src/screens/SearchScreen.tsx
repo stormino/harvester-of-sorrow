@@ -2,9 +2,11 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../api/client';
+import { RatingsProvider, useTitleRating } from '../api/ratings';
 import { Button } from '../components/Button';
 import { AlertIcon, DownloadIcon, RetryIcon, SearchIcon, StarIcon } from '../components/Icons';
 import { SearchField } from '../components/Input';
+import { Tomato } from '../components/Tomato';
 import { band, bestRelease, downloadable, mergeTitles, notYetLabel, xdccAltNames, type TitleGroup } from '../lib/titles';
 import { useWatchlist } from '../lib/useWatchlist';
 import { LinkDialog, looksLikeLink } from './LinkDialog';
@@ -101,6 +103,7 @@ export function SearchScreen() {
   const altKey = alts.map((a) => a.dataUpdatedAt).join(',');
   const altFetching = alts.some((a) => a.isFetching);
   const groups = useMemo(() => mergeTitles(streams.data ?? [], [...(xdcc.data?.titles ?? []), ...altTitles], q), [streams.data, xdcc.data, altKey, q]);
+  const groupKeys = useMemo(() => groups.map((g) => g.key), [groups]);
   const movies = groups.filter((g) => g.contentType === 'MOVIE').length;
   const shows = groups.length - movies;
   const shown = type === 'ALL' ? groups : groups.filter((g) => g.contentType === type);
@@ -158,6 +161,7 @@ export function SearchScreen() {
   const nothing = q && !loading && groups.length === 0 && !streams.isError;
 
   return (
+    <RatingsProvider keys={groupKeys}>
     <div className={base.screen}>
       <form className={s.toolbar} onSubmit={submit}>
         <SearchField ref={inputRef} id="search-input" wrapClassName={s.query} prefix={<SearchIcon size={18} />}
@@ -234,6 +238,7 @@ export function SearchScreen() {
       {open && <TitlePanel key={open.key} group={open} onClose={() => update({ open: null })} />}
       {link !== undefined && <LinkDialog initialUrl={link || undefined} onClose={() => setLink(undefined)} />}
     </div>
+    </RatingsProvider>
   );
 
   /** "3 packs" for the query plus the packs the searches by the titles' other names found. */
@@ -290,6 +295,7 @@ function ResultCard({ g, xdccPending, onOpen, saved, onToggleSave }: {
   g: TitleGroup; xdccPending: boolean; onOpen: () => void; saved: boolean; onToggleSave: () => void;
 }) {
   const isTV = g.contentType === 'TV';
+  const tomato = useTitleRating(g.key);
   const tv = g.streams.find((r) => r.contentType === 'TV' && r.seasons.length > 0);
   // The bookmark sits beside the card button, not inside it (no buttons in buttons).
   return (
@@ -312,6 +318,7 @@ function ResultCard({ g, xdccPending, onOpen, saved, onToggleSave }: {
           <span className={s.kind}>{isTV ? 'TV' : 'Film'}</span>
           {g.year && <span>{g.year}</span>}
           {g.rating != null && g.rating > 0 && <span className={s.rating}><StarIcon size={12} />{g.rating.toFixed(1)}</span>}
+          <Tomato rating={tomato} />
           {tv && <span>{tv.seasons.length}S</span>}
         </div>
         {g.overview && <p className={s.overview}>{g.overview}</p>}

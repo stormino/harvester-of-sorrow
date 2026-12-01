@@ -31,6 +31,11 @@ hos:
     api-key: ${JELLYFIN_API_KEY:}
     users: ${JELLYFIN_USERS:}
 
+  # Rotten Tomatoes scores on cards, from MDBList (cached per title)
+  ratings:
+    api-key: ${MDBLIST_API_KEY:}
+    daily-limit: ${MDBLIST_DAILY_LIMIT:900}
+
   extractor:
     base-url: https://vixsrc.to
 

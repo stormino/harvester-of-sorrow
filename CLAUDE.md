@@ -40,7 +40,9 @@ service/source       VixSrc (TMDB ids) and RaiPlay
 service/link         link downloads (MEGA etc., archives) and service/link/xdcc (IRC, DCC, passive DCC, UPnP)
 service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring, rows), TmdbCatalog (own TMDB
                      v3 client, append_to_response, cached), JellyfinClient, SuggestionStore (JdbcClient)
-persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V9)
+service/ratings      Rotten Tomatoes scores from MDBList (by TMDB id), cached in title_rating, fetched in the
+                     background within MDBLIST_DAILY_LIMIT; GET /api/v1/ratings?titles=MOVIE:603,…
+persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V10)
 ```
 
 - Users: Authelia sets the `Remote-User` header. Per-user data (the watchlist) is keyed on it, with "default" when the header is missing.

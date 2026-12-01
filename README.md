@@ -55,6 +55,8 @@ All settings are environment variables; the Settings screen shows them read-only
 | `SUGGESTIONS_CRON` | `0 30 4 * * *` | When that refresh runs (Spring cron, server time zone): 04:30 |
 | `JELLYFIN_URL`, `JELLYFIN_API_KEY` | (none) | Jellyfin's address as HoS sees it (e.g. `http://jellyfin:8096`) and an API key (Jellyfin Dashboard › API Keys): suggestions then learn from what each user watched and marked as favourite |
 | `JELLYFIN_USERS` | (none) | HoS user to Jellyfin user, e.g. `daniele=Daniele,anna=Anna`, where the names differ; others match by name (any case) |
+| `MDBLIST_API_KEY` | (none) | [MDBList](https://mdblist.com) API key (sign in, then Preferences › API key): cards and title details show Rotten Tomatoes scores. Each title is looked up once and kept for a month |
+| `MDBLIST_DAILY_LIMIT` | `900` | Lookups per day at most (MDBList's free plan allows 1,000); titles over the limit are looked up the next day |
 | `RAIPLAY_USERNAME`, `RAIPLAY_PASSWORD` | (none) | Enable RaiPlay (both required) |
 | `XDCC_IRC_TLS` | `true` | Connect to IRC with TLS on port 6697 first (certificate checked); plain IRC on the link's port if that fails |
 | `XDCC_PASSIVE_PORTS` | (none) | Ports for bots that only offer passive DCC, e.g. `42010-42011` (one per concurrent XDCC download). Publish them in Docker and forward them on the router |

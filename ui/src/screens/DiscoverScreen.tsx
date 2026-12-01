@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../api/client';
+import { RatingsProvider, useTitleRating } from '../api/ratings';
 import type { SuggestionItem, SuggestionRow, SuggestionsView, SuggestionVerdict } from '../api/types';
 import { Button } from '../components/Button';
 import { ChevronIcon, CloseIcon, DownloadIcon, EyeIcon, InfoIcon, RetryIcon, SparkleIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from '../components/Icons';
+import { Tomato } from '../components/Tomato';
 import { useToast } from '../components/Toast';
 import { asWatchlistItem, basedOnLabel, featured, findItem, largePoster, updatedAgo, without } from '../lib/suggestions';
 import { useWatchlist } from '../lib/useWatchlist';
@@ -45,6 +47,7 @@ export function DiscoverScreen() {
 
   const data = view.data;
   const sug = data?.suggestions;
+  const titleKeys = useMemo(() => sug?.rows.flatMap((r) => r.items.map((i) => i.titleKey)) ?? [], [sug]);
   const computing = data?.status === 'COMPUTING';
   const open = findItem(sug, openKey);
   const based = basedOnLabel(sug?.basedOn);
@@ -116,6 +119,7 @@ export function DiscoverScreen() {
   );
 
   return (
+    <RatingsProvider keys={titleKeys}>
     <div className={s.page}>
       {hero.length > 0
         ? <Hero items={hero} head={head} onOpen={openItem} onVerdict={verdict} />
@@ -162,6 +166,7 @@ export function DiscoverScreen() {
           extraActions={<Feedback item={open} onVerdict={verdict} labelled />} />
       )}
     </div>
+    </RatingsProvider>
   );
 }
 
@@ -182,6 +187,7 @@ function Hero({ items, head, onOpen, onVerdict }: {
     return () => window.clearTimeout(t);
   }, [at, paused, items.length]);
 
+  const tomato = useTitleRating(item.titleKey);
   const isTV = item.contentType === 'TV';
   return (
     <section className={s.hero} data-testid="suggestion-hero" aria-roledescription="carousel" aria-label="Featured for you"
@@ -207,6 +213,7 @@ function Hero({ items, head, onOpen, onVerdict }: {
           </h3>
           <div className={s.heroMeta}>
             {item.rating != null && <span className={s.heroRating}><StarIcon size={13} />{item.rating.toFixed(1)}</span>}
+            <Tomato rating={tomato} size={14} onDark />
             {item.year && <span>{item.year}</span>}
             {item.tags.slice(0, 2).map((t) => <span key={t} className={s.heroTag}>{t}</span>)}
             {item.onVixSrc && <span className={s.readyPill}>Ready</span>}
@@ -296,6 +303,7 @@ function Row({ row, onOpen, onVerdict }: { row: SuggestionRow; onOpen: (i: Sugge
 /** A poster. Pointing at it (or focusing it) grows it and shows the details and buttons; tapping opens the title. */
 function Card({ item, onOpen, onVerdict }: { item: SuggestionItem; onOpen: () => void; onVerdict: (v: SuggestionVerdict) => void }) {
   const watchlist = useWatchlist();
+  const tomato = useTitleRating(item.titleKey);
   const saved = !!watchlist.saved(item.titleKey);
   const isTV = item.contentType === 'TV';
   return (
@@ -318,6 +326,7 @@ function Card({ item, onOpen, onVerdict }: { item: SuggestionItem; onOpen: () =>
         <h4 className={s.peekTitle}>{item.title}</h4>
         <div className={s.peekMeta}>
           {item.rating != null && <span className={s.rating}><StarIcon size={10} />{item.rating.toFixed(1)}</span>}
+          <Tomato rating={tomato} size={11} onDark />
           {item.year && <span>{item.year}</span>}
           <span className={s.kindText}>{isTV ? 'TV' : 'Film'}</span>
         </div>

@@ -54,6 +54,10 @@
         {
             "name": "XDCC",
             "description": "Search XDCC packs on IRC (PW Search Engine, xdcc.eu)"
+        },
+        {
+            "name": "Ratings",
+            "description": "Rotten Tomatoes scores (from MDBList), kept per title"
         }
     ],
     "paths": {
@@ -1536,6 +1540,43 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/SuggestionsView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ratings": {
+            "get": {
+                "tags": [
+                    "Ratings"
+                ],
+                "summary": "Rotten Tomatoes scores of some titles",
+                "description": "Answers at once with the scores already known. Titles never looked up are fetched in the background and listed in `pending`: ask again in a few seconds.",
+                "operationId": "ratings",
+                "parameters": [
+                    {
+                        "name": "titles",
+                        "in": "query",
+                        "description": "Title keys, e.g. MOVIE:603,TV:1399 (at most 200 are used)",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "default": []
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Ratings"
                                 }
                             }
                         }
@@ -3664,6 +3705,49 @@
                     "contentType",
                     "tmdbId"
                 ]
+            },
+            "Ratings": {
+                "required": [
+                    "available",
+                    "pending",
+                    "ratings"
+                ],
+                "type": "object",
+                "properties": {
+                    "available": {
+                        "type": "boolean",
+                        "description": "MDBLIST_API_KEY is set"
+                    },
+                    "ratings": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/TitleRating"
+                        },
+                        "description": "Scores by title key (\"MOVIE:603\"); titles without a score are left out"
+                    },
+                    "pending": {
+                        "type": "array",
+                        "description": "Titles being looked up now: ask again in a few seconds",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "TitleRating": {
+                "type": "object",
+                "properties": {
+                    "tomatometer": {
+                        "type": "integer",
+                        "description": "Critics' Tomatometer, 0-100",
+                        "format": "int32"
+                    },
+                    "audience": {
+                        "type": "integer",
+                        "description": "Audience Popcornmeter, 0-100",
+                        "format": "int32"
+                    }
+                }
             }
         }
     }

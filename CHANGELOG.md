@@ -4,6 +4,14 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 8.3.0 — 2026-12-01
+
+### New
+- **Rotten Tomatoes scores** on every card (For you, search, watchlist) and in the title details, next to the TMDB
+  rating: a red tomato from 60% (fresh), a green splat below. The details also show the audience score.
+  Set `MDBLIST_API_KEY` (a free [MDBList](https://mdblist.com) key) to turn it on. Scores fill in a few seconds after a
+  title first shows up, then come straight from HoS's own cache.
+
 ## 8.2.1 — 2026-12-01
 
 ### Fixed

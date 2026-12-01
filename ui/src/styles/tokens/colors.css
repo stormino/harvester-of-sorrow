@@ -42,6 +42,8 @@
   --error:         #f15f53;
   --warning:       #f0a92c;
   --amber:         #d4a832;
+  --tomato:        #f4532f;   /* Rotten Tomatoes: fresh */
+  --splat:         #8cc152;   /* Rotten Tomatoes: rotten */
 
   /* Content type */
   --type-movie:    #4A7EBC;
@@ -78,6 +80,8 @@
   --error:         #c42c28;
   --warning:       #b06010;
   --amber:         #BDAA57;   /* old-gold — decorative accents, star ratings */
+  --tomato:        #c4321a;
+  --splat:         #4f7d1f;
 
   /* Content type */
   --type-movie:    #434A47;
