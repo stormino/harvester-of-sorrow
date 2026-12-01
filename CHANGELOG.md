@@ -9,6 +9,9 @@ HoS, a minor version adds features, a patch version only fixes things.
 ### New
 - **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
   suggested minimum age and the awards a title won. Scores you already had fill in again by themselves.
+- **Calendar** (in the menu): new episodes of your monitored shows and of the shows on your watchlist, with
+  their air time (from TVmaze), premieres and finales, and what's already in the library; plus when the films on your
+  watchlist come out digitally and in cinemas (Italian dates first). Last week is one tap away.
 - **Episodes get their Italian dub later**: when an episode of a monitored show is on disk without Italian audio
   (Phony, downloaded in English after the 7-day wait), HoS keeps checking for up to 90 days
   (`MONITORING_DUB_UPGRADE_DAYS`). As soon as VixSrc has the Italian version, it downloads the episode again and

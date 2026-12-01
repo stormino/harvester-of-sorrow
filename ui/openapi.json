@@ -62,6 +62,10 @@
         {
             "name": "Lists",
             "description": "MDBList lists followed in \"For you\" (needs MDBLIST_API_KEY)"
+        },
+        {
+            "name": "Calendar",
+            "description": "Upcoming episodes and film releases"
         }
     ],
     "paths": {
@@ -1763,6 +1767,28 @@
                                     "items": {
                                         "$ref": "#/components/schemas/SuggestionRow"
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/calendar": {
+            "get": {
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "Episodes and film releases from a week ago to three months ahead",
+                "description": "Episodes of the monitored shows and of the shows on the user's watchlist (air times from TVmaze), and the digital and cinema release dates of the watchlist's films.",
+                "operationId": "calendar",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Calendar"
                                 }
                             }
                         }
@@ -4071,6 +4097,107 @@
                 },
                 "required": [
                     "listId"
+                ]
+            },
+            "Calendar": {
+                "type": "object",
+                "properties": {
+                    "from": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalendarEntry"
+                        }
+                    }
+                },
+                "required": [
+                    "entries",
+                    "from",
+                    "to"
+                ]
+            },
+            "CalendarEntry": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "The day, in the server's time zone"
+                    },
+                    "airsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it airs (TVmaze), for episodes with a known time"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "description": "EPISODE, DIGITAL (film out digitally) or CINEMA"
+                    },
+                    "titleKey": {
+                        "type": "string",
+                        "example": "TV:1399"
+                    },
+                    "contentType": {
+                        "type": "string",
+                        "enum": [
+                            "MOVIE",
+                            "TV"
+                        ]
+                    },
+                    "tmdbId": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "season": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "episode": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "episodeName": {
+                        "type": "string"
+                    },
+                    "posterUrl": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "Series premiere, Season premiere, Season finale"
+                    },
+                    "monitored": {
+                        "type": "boolean",
+                        "description": "A monitored show: new episodes download by themselves"
+                    },
+                    "onWatchlist": {
+                        "type": "boolean"
+                    },
+                    "inLibrary": {
+                        "type": "boolean",
+                        "description": "The episode is already in the library"
+                    }
+                },
+                "required": [
+                    "contentType",
+                    "date",
+                    "inLibrary",
+                    "kind",
+                    "monitored",
+                    "onWatchlist",
+                    "title",
+                    "titleKey",
+                    "tmdbId"
                 ]
             }
         }

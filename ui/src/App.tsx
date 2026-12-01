@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { ToastProvider } from './components/Toast';
 import { TaskStreamProvider } from './live/TaskStream';
+import { CalendarScreen } from './screens/CalendarScreen';
 import { DiscoverScreen } from './screens/DiscoverScreen';
 import { DownloadsScreen } from './screens/DownloadsScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
       { path: 'downloads', element: <DownloadsScreen /> },
       { path: 'watchlist', element: <WatchlistScreen /> },
       { path: 'library', element: <LibraryScreen /> },
+      { path: 'calendar', element: <CalendarScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
