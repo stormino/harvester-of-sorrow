@@ -35,7 +35,10 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
     ...(group.xdcc.length ? [{ id: 'XDCC', label: 'XDCC', note: [`${group.xdcc.length} release${group.xdcc.length > 1 ? 's' : ''}`, bestRelease(group.xdcc)].filter(Boolean).join(' · ') }]
       : xdccLoading ? [{ id: 'XDCC', label: 'XDCC', note: 'searching…' }] : []),
   ];
-  const [tab, setTab] = useState<Tab>(tabs[0]?.id ?? 'XDCC');
+  // Follow the first source until the user picks a tab, so sources that arrive later (a title opened
+  // from the watchlist or For you) take over without remounting the panel.
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab: Tab = picked != null && tabs.some((t) => t.id === picked) ? picked : (tabs[0]?.id ?? 'XDCC');
   const stream = group.streams.find((r) => r.source === tab);
   const isTV = group.contentType === 'TV';
   const saved = watchlist.saved(group.key);

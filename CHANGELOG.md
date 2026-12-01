@@ -4,6 +4,12 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 8.2.1 — 2026-12-01
+
+### Fixed
+- A title opened from For you or the watchlist no longer flickers when the download sources come in: the panel
+  stays open and just switches to the first source, unless you already picked a tab.
+
 ## 8.2.0 — 2026-11-29
 
 ### New
