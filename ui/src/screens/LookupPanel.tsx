@@ -43,8 +43,7 @@ export function LookupPanel({ item, onClose, onGroup, extraActions, xdcc: xdccMo
     if (streams.data) onGroup?.(group);
   }, [streams.data, group, onGroup]);
 
-  // Remount when sources arrive, so the panel opens on VixSrc rather than staying on XDCC
-  return <TitlePanel key={group.streams.map((x) => x.source).join()} group={group} onClose={onClose} xdccLoading={loading}
+  return <TitlePanel group={group} onClose={onClose} xdccLoading={loading}
     extraActions={extraActions} sourcesLoading={streams.isLoading}
     onSearchXdcc={onDemand ? () => navigate(`/?q=${encodeURIComponent(item.title)}`) : undefined} />;
 }
