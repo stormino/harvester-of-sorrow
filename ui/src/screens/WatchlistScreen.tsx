@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { RatingsProvider, useTitleRating } from '../api/ratings';
 import type { WatchlistItem } from '../api/types';
 import { Button } from '../components/Button';
 import { BookmarkIcon, DownloadIcon, RetryIcon, SearchIcon, StarIcon } from '../components/Icons';
+import { Tomato } from '../components/Tomato';
 import { useWatchlist } from '../lib/useWatchlist';
 import { notYetLabel, type TitleGroup } from '../lib/titles';
 import { searchHref, sortWatchlist } from '../lib/watchlist';
@@ -22,6 +24,7 @@ export function WatchlistScreen() {
   const navigate = useNavigate();
   const items = useMemo(() => sortWatchlist(watchlist.items), [watchlist.items]);
   const waiting = items.filter((i) => i.waiting).length;
+  const titleKeys = useMemo(() => items.map((i) => i.titleKey), [items]);
   const [checking, setChecking] = useState(false);
 
   const movies = items.filter((i) => i.contentType === 'MOVIE').length;
@@ -39,6 +42,7 @@ export function WatchlistScreen() {
   };
 
   return (
+    <RatingsProvider keys={titleKeys}>
     <div className={base.screen}>
       <div className={s.head}>
         <h2 className={base.title}>Watchlist</h2>
@@ -93,11 +97,13 @@ export function WatchlistScreen() {
 
       {open && <WatchlistPanel key={open.id} item={open} onClose={() => update({ open: null })} />}
     </div>
+    </RatingsProvider>
   );
 }
 
 function Card({ item, onOpen, onRemove }: { item: WatchlistItem; onOpen: () => void; onRemove: () => void }) {
   const isTV = item.contentType === 'TV';
+  const tomato = useTitleRating(item.titleKey);
   return (
     // The whole card opens the title; the buttons inside do their own thing (they stop the click).
     <article className={`${s.card} ${isTV ? s.tv : ''}`} onClick={onOpen} data-testid="watchlist-card" data-title={item.title}>
@@ -118,6 +124,7 @@ function Card({ item, onOpen, onRemove }: { item: WatchlistItem; onOpen: () => v
           <span className={s.kind}>{isTV ? 'TV' : 'Film'}</span>
           {item.year && <span>{item.year}</span>}
           {item.rating != null && item.rating > 0 && <span className={s.rating}><StarIcon size={12} />{item.rating.toFixed(1)}</span>}
+          <Tomato rating={tomato} />
           <span>saved {savedAgo(item.createdAt)}</span>
         </div>
         {item.newlyAvailable && (

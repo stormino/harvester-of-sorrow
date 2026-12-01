@@ -48,3 +48,5 @@ export type Suggestions = S['Suggestions'];
 export type SuggestionRow = S['SuggestionRow'];
 export type SuggestionItem = S['SuggestionItem'];
 export type SuggestionVerdict = S['FeedbackRequest']['verdict'];
+export type Ratings = S['Ratings'];
+export type TitleRating = S['TitleRating'];

@@ -22,6 +22,7 @@ public class AppProperties {
     private Watchlist watchlist = new Watchlist();
     private Suggestions suggestions = new Suggestions();
     private Jellyfin jellyfin = new Jellyfin();
+    private Ratings ratings = new Ratings();
     private Link link = new Link();
 
     @Data
@@ -111,6 +112,19 @@ public class AppProperties {
 
         public boolean isConfigured() {
             return url != null && !url.isBlank() && apiKey != null && !apiKey.isBlank();
+        }
+    }
+
+    @Data
+    public static class Ratings {
+        /** MDBList API key (mdblist.com › Preferences): Rotten Tomatoes scores on cards. Empty: no scores. */
+        private String apiKey = "";
+        /** Lookups per day at most (MDBList's free plan allows 1,000). Answers are kept for weeks. */
+        @Min(1)
+        private int dailyLimit = 900;
+
+        public boolean isConfigured() {
+            return apiKey != null && !apiKey.isBlank();
         }
     }
 

@@ -1,0 +1,12 @@
+.tomato { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; color: var(--text); }
+.part { display: inline-flex; align-items: center; gap: 3px; }
+.fresh { color: var(--tomato); flex: none; }
+.rotten { color: var(--splat); flex: none; }
+.audience { font-weight: 500; color: var(--text-muted); }
+.audienceMark { margin-left: 2px; font-size: 0.85em; font-weight: 500; opacity: 0.75; }
+
+/* For you: always on a dark image */
+.onDark { color: #fff; }
+.onDark .fresh { color: #f4532f; }
+.onDark .rotten { color: #8cc152; }
+.onDark .audience { color: rgba(255, 255, 255, 0.72); }

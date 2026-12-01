@@ -1,7 +1,9 @@
 import { type ReactNode, useState } from 'react';
+import { useRatings } from '../api/ratings';
 import { sourceLabel } from '../components/Badge';
 import { Dialog } from '../components/Dialog';
 import { SearchIcon, StarIcon } from '../components/Icons';
+import { Tomato } from '../components/Tomato';
 import { bestRelease, notYetLabel, type TitleGroup } from '../lib/titles';
 import { useWatchlist } from '../lib/useWatchlist';
 import { SaveButton, TrailerLink } from './TitleActions';
@@ -25,6 +27,7 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
   onSearchXdcc?: () => void;
 }) {
   const watchlist = useWatchlist();
+  const ratings = useRatings([group.key]);
   const tabs: { id: Tab; label: string; note: string }[] = [
     ...group.streams.map((r) => ({
       id: r.source as string,
@@ -63,6 +66,7 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
               {group.rating != null && group.rating > 0 && (
                 <span className={s.rating}><StarIcon size={12} />{group.rating.toFixed(1)}</span>
               )}
+              <Tomato rating={ratings[group.key]} full />
               {group.externalUrl && (
                 <a href={group.externalUrl} target="_blank" rel="noopener noreferrer" className={s.ext}>
                   {group.externalUrl.includes('raiplay') ? 'RaiPlay' : 'TMDB'} ↗

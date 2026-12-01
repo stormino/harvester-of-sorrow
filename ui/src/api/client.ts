@@ -1,7 +1,7 @@
 import type {
   CheckResult, ClearResult, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
   LinkProvider, LinkResolution, MonitoredShow, TmdbMatch, XdccSearch, XdccStatus,
-  MonitoredShowRequest, SearchResult, SearchType, Settings, Source, SourcesInfo,
+  MonitoredShowRequest, Ratings, SearchResult, SearchType, Settings, Source, SourcesInfo,
   SuggestionsView, SuggestionVerdict, SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
 } from './types';
 
@@ -53,6 +53,7 @@ export const api = {
   trailer: (contentType: ContentType, tmdbId: number) =>
     request<Trailer>('GET', `/content/trailer?contentType=${contentType}&tmdbId=${tmdbId}`),
   watchlist: () => request<WatchlistItem[]>('GET', '/watchlist'),
+  ratings: (titles: string[]) => request<Ratings>('GET', `/ratings?titles=${enc(titles.join(','))}`),
   addToWatchlist: (req: WatchlistRequest) => request<WatchlistItem>('POST', '/watchlist', req),
   removeFromWatchlist: (id: string) => request<void>('DELETE', `/watchlist/${enc(id)}`),
   markWatchlistSeen: (id: string) => request<WatchlistItem>('POST', `/watchlist/${enc(id)}/seen`),
