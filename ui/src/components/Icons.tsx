@@ -17,6 +17,9 @@ export const AntennaIcon = ({ size, ...p }: P) => (
 export const DownloadIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M12 3v12" /><path d="m7 12 5 5 5-5" /><path d="M5 21h14" /></svg>
 );
+export const CalendarIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M3 9.5h18M8 3v3.5M16 3v3.5" /><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2" /></svg>
+);
 export const LibraryIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M7 3v18M17 3v18M3 8h4M3 12h18M3 16h4M17 8h4M17 16h4" /></svg>
 );

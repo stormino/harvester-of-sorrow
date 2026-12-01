@@ -46,7 +46,7 @@ public class TmdbCatalog {
         this(http, json, "https://api.themoviedb.org/3/", properties.getTmdb().getApiKey());
     }
 
-    TmdbCatalog(OkHttpClient http, ObjectMapper json, String baseUrl, String apiKey) {
+    public TmdbCatalog(OkHttpClient http, ObjectMapper json, String baseUrl, String apiKey) {
         this.http = http;
         this.json = json;
         this.base = HttpUrl.get(baseUrl);
@@ -64,6 +64,88 @@ public class TmdbCatalog {
                 Map.of("append_to_response", tv ? "keywords,aggregate_credits,recommendations,similar"
                         : "keywords,credits,recommendations,similar"))
                 .map(n -> parseDetails(type, n)));
+    }
+
+    /**
+     * A show's ids elsewhere and its next and last episodes (TMDB knows only their dates).
+     *
+     * @param episodes the last aired and the next episode, when TMDB knows them
+     */
+    public record TvInfo(String name, String posterUrl, String imdbId, Integer tvdbId, List<TvEpisode> episodes) {
+    }
+
+    public record TvEpisode(int season, int episode, String name, java.time.LocalDate airDate) {
+    }
+
+    public Optional<TvInfo> tvInfo(int tmdbId) {
+        return cached("tv:" + tmdbId, () -> get("tv/" + tmdbId, Map.of("append_to_response", "external_ids")).map(n -> {
+            List<TvEpisode> eps = new ArrayList<>();
+            for (String k : List.of("last_episode_to_air", "next_episode_to_air")) {
+                JsonNode e = n.path(k);
+                java.time.LocalDate d = date(e.path("air_date").asString(""));
+                if (d != null) {
+                    eps.add(new TvEpisode(e.path("season_number").asInt(), e.path("episode_number").asInt(),
+                            blankToNull(e.path("name").asString("")), d));
+                }
+            }
+            JsonNode ids = n.path("external_ids");
+            String poster = n.path("poster_path").asString("");
+            int tvdb = ids.path("tvdb_id").asInt(0);
+            return new TvInfo(n.path("name").asString(""), poster.isEmpty() ? null : POSTER_BASE + poster,
+                    blankToNull(ids.path("imdb_id").asString("")), tvdb > 0 ? tvdb : null, eps);
+        }));
+    }
+
+    /**
+     * When a film comes out: digitally (when it can usually be downloaded) and in cinemas, Italian dates first.
+     */
+    public record Releases(String title, String posterUrl, java.time.LocalDate digital, java.time.LocalDate cinema) {
+    }
+
+    public Optional<Releases> releases(int tmdbId) {
+        return cached("rel:" + tmdbId, () -> get("movie/" + tmdbId, Map.of("append_to_response", "release_dates")).map(n -> {
+            java.time.LocalDate digital = null;
+            java.time.LocalDate digitalIt = null;
+            java.time.LocalDate cinemaIt = null;
+            for (JsonNode country : n.path("release_dates").path("results")) {
+                boolean it = country.path("iso_3166_1").asString("").equals("IT");
+                for (JsonNode r : country.path("release_dates")) {
+                    java.time.LocalDate d = date(r.path("release_date").asString(""));
+                    int type = r.path("type").asInt();
+                    if (d == null) {
+                        continue;
+                    }
+                    if (type == 4) {
+                        digital = digital == null || d.isBefore(digital) ? d : digital;
+                        if (it) {
+                            digitalIt = digitalIt == null || d.isBefore(digitalIt) ? d : digitalIt;
+                        }
+                    } else if (it && (type == 2 || type == 3)) {
+                        cinemaIt = cinemaIt == null || d.isBefore(cinemaIt) ? d : cinemaIt;
+                    }
+                }
+            }
+            String poster = n.path("poster_path").asString("");
+            java.time.LocalDate primary = date(n.path("release_date").asString(""));
+            return new Releases(n.path("title").asString(""), poster.isEmpty() ? null : POSTER_BASE + poster,
+                    digitalIt != null ? digitalIt : digital, cinemaIt != null ? cinemaIt : primary);
+        }));
+    }
+
+    /** "2026-12-04T00:00:00.000Z" or "2026-12-04" → the date. */
+    private static java.time.LocalDate date(String s) {
+        if (s == null || s.length() < 10) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.parse(s.substring(0, 10));
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
     }
 
     /** Every film of a collection (e.g. "The Bourne Collection"). */

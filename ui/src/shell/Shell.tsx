@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { tightestDisk, useSystem } from '../api/queries';
 import { Button } from '../components/Button';
 import {
-  BookmarkIcon, CloseIcon, DiskIcon, DownloadIcon, LibraryIcon, MenuIcon, MoonIcon, ScytheLogo, SearchIcon,
+  BookmarkIcon, CalendarIcon, CloseIcon, DiskIcon, DownloadIcon, LibraryIcon, MenuIcon, MoonIcon, ScytheLogo, SearchIcon,
   SettingsIcon, SparkleIcon, SunIcon,
 } from '../components/Icons';
 import { NavItem, NavSection } from '../components/NavItem';
@@ -23,6 +23,7 @@ const NAV: { to: string; label: string; icon: (size: number) => ReactNode; testI
   { to: '/downloads', label: 'Downloads', icon: (n) => <DownloadIcon size={n} />, testId: 'nav-downloads' },
   { to: '/watchlist', label: 'Watchlist', icon: (n) => <BookmarkIcon size={n} />, testId: 'nav-watchlist' },
   { to: '/library', label: 'Library', icon: (n) => <LibraryIcon size={n} />, testId: 'nav-library' },
+  { to: '/calendar', label: 'Calendar', icon: (n) => <CalendarIcon size={n} />, testId: 'nav-calendar', tab: false },
   { to: '/settings', label: 'Settings', icon: (n) => <SettingsIcon size={n} />, testId: 'nav-settings', tab: false },
 ];
 

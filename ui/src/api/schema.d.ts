@@ -871,6 +871,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Episodes and film releases from a week ago to three months ahead
+         * @description Episodes of the monitored shows and of the shows on the user's watchlist (air times from TVmaze), and the digital and cinema release dates of the watchlist's films.
+         */
+        get: operations["calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1790,6 +1810,47 @@ export interface components {
             /** Format: int32 */
             listId: number;
             autoWatchlist?: boolean;
+        };
+        Calendar: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            entries: components["schemas"]["CalendarEntry"][];
+        };
+        CalendarEntry: {
+            /**
+             * Format: date
+             * @description The day, in the server's time zone
+             */
+            date: string;
+            /**
+             * Format: date-time
+             * @description When it airs (TVmaze), for episodes with a known time
+             */
+            airsAt?: string;
+            /** @description EPISODE, DIGITAL (film out digitally) or CINEMA */
+            kind: string;
+            /** @example TV:1399 */
+            titleKey: string;
+            /** @enum {string} */
+            contentType: "MOVIE" | "TV";
+            /** Format: int32 */
+            tmdbId: number;
+            title: string;
+            /** Format: int32 */
+            season?: number;
+            /** Format: int32 */
+            episode?: number;
+            episodeName?: string;
+            posterUrl?: string;
+            /** @description Series premiere, Season premiere, Season finale */
+            note?: string;
+            /** @description A monitored show: new episodes download by themselves */
+            monitored: boolean;
+            onWatchlist: boolean;
+            /** @description The episode is already in the library */
+            inLibrary: boolean;
         };
     };
     responses: never;
@@ -3059,6 +3120,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SuggestionRow"][];
+                };
+            };
+        };
+    };
+    calendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Calendar"];
                 };
             };
         };
