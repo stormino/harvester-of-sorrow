@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SuggestionItem, Suggestions } from '../api/types';
-import { asWatchlistItem, basedOnLabel, featured, findItem, largePoster, updatedAgo, without } from './suggestions';
+import { asWatchlistItem, basedOnLabel, featured, findItem, largePoster, listLabel, updatedAgo, without } from './suggestions';
 
 const item = (key: string, title = key): SuggestionItem => ({
   titleKey: key, contentType: key.startsWith('TV') ? 'TV' : 'MOVIE', tmdbId: Number(key.split(':')[1]), title,
@@ -62,5 +62,14 @@ describe('largePoster', () => {
   it('asks TMDB for a bigger poster', () => {
     expect(largePoster('https://image.tmdb.org/t/p/w342/a.jpg')).toBe('https://image.tmdb.org/t/p/w780/a.jpg');
     expect(largePoster(undefined)).toBeUndefined();
+  });
+});
+
+describe('MDBList lists', () => {
+  it('describes a list in one line', () => {
+    expect(listLabel({ id: 1, name: 'Latest TV Shows', mediatype: 'show', items: 300, likes: 4029, owner: 'gary' }))
+      .toBe('Shows · 300 titles · 4K likes · by gary');
+    expect(listLabel({ id: 2, name: 'Mine', items: 1, likes: 0 })).toBe('Films and shows · 1 title');
+    expect(listLabel({ id: 3, name: 'Big', mediatype: 'movie', items: 26380, likes: 1 })).toBe('Films · 26K titles · 1 like');
   });
 });

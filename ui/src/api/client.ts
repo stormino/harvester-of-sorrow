@@ -1,8 +1,8 @@
 import type {
-  CheckResult, ClearResult, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
+  CheckResult, ClearResult, FollowedLists, MdbListInfo, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
   LinkProvider, LinkResolution, MonitoredShow, TmdbMatch, XdccSearch, XdccStatus,
   MonitoredShowRequest, Ratings, SearchResult, SearchType, Settings, Source, SourcesInfo,
-  SuggestionsView, SuggestionVerdict, SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
+  SuggestionRow, SuggestionsView, SuggestionVerdict, SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
 } from './types';
 
 const BASE = '/api/v1';
@@ -59,6 +59,13 @@ export const api = {
   markWatchlistSeen: (id: string) => request<WatchlistItem>('POST', `/watchlist/${enc(id)}/seen`),
   checkWatchlist: () => request<WatchlistItem[]>('POST', '/watchlist/check'),
   suggestions: () => request<SuggestionsView>('GET', '/suggestions'),
+  lists: () => request<FollowedLists>('GET', '/lists'),
+  searchLists: (query: string) => request<MdbListInfo[]>('GET', `/lists/search?query=${enc(query)}`),
+  followList: (listId: number, autoWatchlist: boolean) => request<FollowedLists>('POST', '/lists', { listId, autoWatchlist }),
+  setListAutoWatchlist: (listId: number, autoWatchlist: boolean) =>
+    request<FollowedLists>('PUT', `/lists/${listId}`, { autoWatchlist }),
+  unfollowList: (listId: number) => request<FollowedLists>('DELETE', `/lists/${listId}`),
+  listRows: () => request<SuggestionRow[]>('GET', '/lists/rows'),
   refreshSuggestions: () => request<SuggestionsView>('POST', '/suggestions/refresh'),
   suggestionFeedback: (contentType: ContentType, tmdbId: number, verdict: SuggestionVerdict, title?: string) =>
     request<SuggestionsView>('POST', '/suggestions/feedback', { contentType, tmdbId, verdict, title }),

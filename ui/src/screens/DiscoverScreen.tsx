@@ -5,11 +5,12 @@ import { api } from '../api/client';
 import { RatingsProvider, useTitleRating } from '../api/ratings';
 import type { SuggestionItem, SuggestionRow, SuggestionsView, SuggestionVerdict } from '../api/types';
 import { Button } from '../components/Button';
-import { ChevronIcon, CloseIcon, DownloadIcon, EyeIcon, InfoIcon, RetryIcon, SparkleIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from '../components/Icons';
+import { ChevronIcon, CloseIcon, DownloadIcon, EyeIcon, InfoIcon, MenuIcon, RetryIcon, SparkleIcon, StarIcon, ThumbDownIcon, ThumbUpIcon } from '../components/Icons';
 import { Tomato } from '../components/Tomato';
 import { useToast } from '../components/Toast';
 import { asWatchlistItem, basedOnLabel, featured, findItem, largePoster, updatedAgo, without } from '../lib/suggestions';
 import { useWatchlist } from '../lib/useWatchlist';
+import { LIST_ROWS_KEY, LISTS_KEY, ListsDialog } from './ListsDialog';
 import { LookupPanel } from './LookupPanel';
 import { SaveButton } from './TitleActions';
 import base from './Screen.module.css';
@@ -45,11 +46,19 @@ export function DiscoverScreen() {
     }
   });
 
+  const lists = useQuery({ queryKey: LISTS_KEY, queryFn: api.lists, staleTime: 10 * 60_000 });
+  const listRows = useQuery({
+    queryKey: LIST_ROWS_KEY, queryFn: api.listRows, staleTime: 10 * 60_000,
+    enabled: (lists.data?.lists.length ?? 0) > 0,
+  });
+  const [editLists, setEditLists] = useState(false);
+
   const data = view.data;
   const sug = data?.suggestions;
-  const titleKeys = useMemo(() => sug?.rows.flatMap((r) => r.items.map((i) => i.titleKey)) ?? [], [sug]);
+  const extra = useMemo(() => (lists.data?.lists.length ? listRows.data ?? [] : []), [lists.data, listRows.data]);
+  const titleKeys = useMemo(() => [...(sug?.rows ?? []), ...extra].flatMap((r) => r.items.map((i) => i.titleKey)), [sug, extra]);
   const computing = data?.status === 'COMPUTING';
-  const open = findItem(sug, openKey);
+  const open = findItem(sug, openKey) ?? findItem({ rows: extra }, openKey);
   const based = basedOnLabel(sug?.basedOn);
   const hero = featured(sug);
 
@@ -69,7 +78,9 @@ export function DiscoverScreen() {
   const verdict: Verdict = async (i, v) => {
     const before = qc.getQueryData<SuggestionsView>(KEY);
     // Off the list at once; the server agrees a moment later
+    const beforeRows = qc.getQueryData<SuggestionRow[]>(LIST_ROWS_KEY);
     if (before?.suggestions && v !== 'LIKE') set({ ...before, suggestions: without(before.suggestions, i.titleKey) });
+    if (beforeRows && v !== 'LIKE') qc.setQueryData(LIST_ROWS_KEY, without({ rows: beforeRows }, i.titleKey).rows);
     if (v !== 'LIKE' && openKey === i.titleKey) close();
     try {
       set(await api.suggestionFeedback(i.contentType, i.tmdbId, v, i.title));
@@ -82,6 +93,7 @@ export function DiscoverScreen() {
             try {
               await api.undoSuggestionFeedback(i.contentType, i.tmdbId);
               if (before) set(before); // what it looked like before, with the title back
+              if (beforeRows) qc.setQueryData(LIST_ROWS_KEY, beforeRows);
             } catch (e) {
               toast((e as Error).message, 'error');
             }
@@ -90,6 +102,7 @@ export function DiscoverScreen() {
       });
     } catch (e) {
       if (before) set(before);
+      if (beforeRows) qc.setQueryData(LIST_ROWS_KEY, beforeRows);
       toast(`Could not save that: ${(e as Error).message}`, 'error');
     }
   };
@@ -108,6 +121,13 @@ export function DiscoverScreen() {
       </div>
       <span className={s.spacer} />
       {sug && !computing && <span className={s.updated}>Updated {updatedAgo(sug.computedAt)}</span>}
+      {lists.data?.available && (
+        <button type="button" className={s.glassBtn} title="Add MDBList lists as rows here" onClick={() => setEditLists(true)}
+          data-testid="lists-button">
+          <MenuIcon size={14} />
+          <span>Lists</span>
+        </button>
+      )}
       {data?.status !== 'UNAVAILABLE' && (
         <button type="button" className={s.glassBtn} disabled={computing || view.isLoading}
           title="Works your suggestions out again (they also refresh every night)" onClick={() => void refresh()}>
@@ -159,7 +179,10 @@ export function DiscoverScreen() {
 
       <div className={s.rows}>
         {sug?.rows.map((r) => <Row key={r.id} row={r} onOpen={openItem} onVerdict={verdict} />)}
+        {extra.map((r) => <Row key={r.id} row={r} onOpen={openItem} onVerdict={verdict} />)}
       </div>
+
+      {editLists && <ListsDialog onClose={() => setEditLists(false)} />}
 
       {open && (
         <LookupPanel key={open.titleKey} item={asWatchlistItem(open)} onClose={close} xdcc="on-demand"

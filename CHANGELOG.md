@@ -9,6 +9,10 @@ HoS, a minor version adds features, a patch version only fixes things.
 ### New
 - **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
   suggested minimum age and the awards a title won. Scores you already had fill in again by themselves.
+- **MDBList lists in For you**: the new **Lists** button finds lists on MDBList (search by name, or pick among
+  your own and the most liked, like "Latest TV Shows" or "Italian Trending") and adds each as a row. A list can
+  also send the titles that join it later to your watchlist: they're checked every morning (up to 10 a day per
+  list) and marked when they can be downloaded.
 - **Critics' picks** in For you: titles close to your taste that critics loved (Tomatometer 90%+ or Metascore 80+),
   each with its scores as the reason.
 - **Hidden gems are judged by critics** now: little-known titles with 85%+ from critics, not just a high TMDB

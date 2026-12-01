@@ -58,6 +58,10 @@
         {
             "name": "Ratings",
             "description": "Rotten Tomatoes scores (from MDBList), kept per title"
+        },
+        {
+            "name": "Lists",
+            "description": "MDBList lists followed in \"For you\" (needs MDBLIST_API_KEY)"
         }
     ],
     "paths": {
@@ -1577,6 +1581,188 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Ratings"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/lists/{listId}": {
+            "put": {
+                "tags": [
+                    "Lists"
+                ],
+                "summary": "Turn adding a list's new titles to the watchlist on or off",
+                "operationId": "setListAutoWatchlist",
+                "parameters": [
+                    {
+                        "name": "listId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AutoWatchlistRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FollowedLists"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Lists"
+                ],
+                "summary": "Stop following a list",
+                "operationId": "unfollowList",
+                "parameters": [
+                    {
+                        "name": "listId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FollowedLists"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/lists": {
+            "get": {
+                "tags": [
+                    "Lists"
+                ],
+                "summary": "The lists the current user follows",
+                "operationId": "followedLists",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FollowedLists"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Lists"
+                ],
+                "summary": "Follow a list: it becomes a row in For you",
+                "description": "With autoWatchlist, titles added to the list from now on join the watchlist (checked daily).",
+                "operationId": "followList",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FollowRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FollowedLists"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/lists/search": {
+            "get": {
+                "tags": [
+                    "Lists"
+                ],
+                "summary": "Find public MDBList lists by name",
+                "description": "With no query: your own MDBList lists, then the most liked public ones.",
+                "operationId": "searchLists",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MdbListInfo"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/lists/rows": {
+            "get": {
+                "tags": [
+                    "Lists"
+                ],
+                "summary": "A For you row per followed list (kind LIST)",
+                "operationId": "listRows",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SuggestionRow"
+                                    }
                                 }
                             }
                         }
@@ -3782,6 +3968,102 @@
                         "description": "Awards, in words (\"Won 4 Oscars. \u2026\")"
                     }
                 }
+            },
+            "AutoWatchlistRequest": {
+                "type": "object",
+                "properties": {
+                    "autoWatchlist": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "FollowedList": {
+                "type": "object",
+                "properties": {
+                    "list": {
+                        "$ref": "#/components/schemas/MdbListInfo"
+                    },
+                    "autoWatchlist": {
+                        "type": "boolean",
+                        "description": "New titles on the list are added to the watchlist"
+                    }
+                },
+                "required": [
+                    "autoWatchlist",
+                    "list"
+                ]
+            },
+            "FollowedLists": {
+                "type": "object",
+                "properties": {
+                    "available": {
+                        "type": "boolean",
+                        "description": "MDBLIST_API_KEY is set"
+                    },
+                    "lists": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FollowedList"
+                        }
+                    }
+                },
+                "required": [
+                    "available",
+                    "lists"
+                ]
+            },
+            "MdbListInfo": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "owner": {
+                        "type": "string",
+                        "description": "MDBList user who made it"
+                    },
+                    "mediatype": {
+                        "type": "string",
+                        "description": "movie, show, or missing for both"
+                    },
+                    "items": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "likes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "description": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "items",
+                    "likes",
+                    "name"
+                ]
+            },
+            "FollowRequest": {
+                "type": "object",
+                "properties": {
+                    "listId": {
+                        "type": "integer",
+                        "format": "int32",
+                        "exclusiveMinimum": 0
+                    },
+                    "autoWatchlist": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "listId"
+                ]
             }
         }
     }
