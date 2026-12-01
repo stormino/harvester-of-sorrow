@@ -795,6 +795,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lists/{listId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turn adding a list's new titles to the watchlist on or off */
+        put: operations["setListAutoWatchlist"];
+        post?: never;
+        /** Stop following a list */
+        delete: operations["unfollowList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lists the current user follows */
+        get: operations["followedLists"];
+        put?: never;
+        /**
+         * Follow a list: it becomes a row in For you
+         * @description With autoWatchlist, titles added to the list from now on join the watchlist (checked daily).
+         */
+        post: operations["followList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lists/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find public MDBList lists by name
+         * @description With no query: your own MDBList lists, then the most liked public ones.
+         */
+        get: operations["searchLists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lists/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A For you row per followed list (kind LIST) */
+        get: operations["listRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1680,6 +1756,38 @@ export interface components {
             ageRating?: number;
             /** @description Awards, in words ("Won 4 Oscars. …") */
             awards?: string;
+        };
+        AutoWatchlistRequest: {
+            autoWatchlist?: boolean;
+        };
+        FollowedList: {
+            list: components["schemas"]["MdbListInfo"];
+            /** @description New titles on the list are added to the watchlist */
+            autoWatchlist: boolean;
+        };
+        FollowedLists: {
+            /** @description MDBLIST_API_KEY is set */
+            available: boolean;
+            lists: components["schemas"]["FollowedList"][];
+        };
+        MdbListInfo: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** @description MDBList user who made it */
+            owner?: string;
+            /** @description movie, show, or missing for both */
+            mediatype?: string;
+            /** Format: int32 */
+            items: number;
+            /** Format: int32 */
+            likes: number;
+            description?: string;
+        };
+        FollowRequest: {
+            /** Format: int32 */
+            listId: number;
+            autoWatchlist?: boolean;
         };
     };
     responses: never;
@@ -2815,6 +2923,140 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Ratings"];
+                };
+            };
+        };
+    };
+    setListAutoWatchlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoWatchlistRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowedLists"];
+                };
+            };
+        };
+    };
+    unfollowList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowedLists"];
+                };
+            };
+        };
+    };
+    followedLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowedLists"];
+                };
+            };
+        };
+    };
+    followList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowedLists"];
+                };
+            };
+        };
+    };
+    searchLists: {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MdbListInfo"][];
+                };
+            };
+        };
+    };
+    listRows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionRow"][];
                 };
             };
         };

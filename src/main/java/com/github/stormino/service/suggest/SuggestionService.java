@@ -216,6 +216,14 @@ public class SuggestionService {
         }
     }
 
+    /** Titles the user turned down (less like this, not interested, seen it), by key. */
+    public Set<String> hidden(String user) {
+        Set<String> out = new HashSet<>();
+        store.feedback(user).stream().filter(f -> f.verdict() != SuggestionStore.Verdict.LIKE)
+                .forEach(f -> out.add(Candidate.key(f.type(), f.tmdbId())));
+        return out;
+    }
+
     public void recordOpen(String user, ContentType type, int tmdbId, String title) {
         store.recordOpen(user, type, tmdbId, title);
     }
