@@ -20,6 +20,10 @@
 .dirIcon { color: var(--text-dim); flex: none; display: flex; }
 .dir { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .missing { flex: none; font-size: 10.5px; font-weight: 600; color: var(--warning); }
+.dub {
+  flex: 0 6 auto; min-width: 0; font-size: 10.5px; font-weight: 600; color: var(--text-muted); font-family: var(--font-mono);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+}
 .actions { padding: 9px 10px; display: flex; align-items: center; gap: 6px; }
 .num { padding: 12px 10px; font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); }
 .td { padding: 12px 10px; }

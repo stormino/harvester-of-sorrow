@@ -50,6 +50,7 @@ public class DownloadQueueService {
     private final TaskPersistenceService persistenceService;
     private final LinkProviderRegistry linkProviders;
     private final LinkDownloadService linkDownloadService;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     @Lazy
     @Autowired
@@ -66,7 +67,8 @@ public class DownloadQueueService {
                                 AppProperties properties,
                                 TaskPersistenceService persistenceService,
                                 LinkProviderRegistry linkProviders,
-                                LinkDownloadService linkDownloadService) {
+                                LinkDownloadService linkDownloadService,
+                                org.springframework.context.ApplicationEventPublisher events) {
         this.sourceRegistry = sourceRegistry;
         this.metadataService = metadataService;
         this.executorService = executorService;
@@ -76,6 +78,7 @@ public class DownloadQueueService {
         this.persistenceService = persistenceService;
         this.linkProviders = linkProviders;
         this.linkDownloadService = linkDownloadService;
+        this.events = events;
     }
 
     /**
@@ -706,6 +709,9 @@ public class DownloadQueueService {
                 .build();
 
         progressBroadcast.broadcastProgress(update);
+        if (status == DownloadStatus.COMPLETED || status == DownloadStatus.FAILED || status == DownloadStatus.CANCELLED) {
+            events.publishEvent(new DownloadFinishedEvent(task.getId(), status, task.getOutputPath()));
+        }
     }
     
     private String generateOutputPath(DownloadTask task, ContentMetadata metadata) {

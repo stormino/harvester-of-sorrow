@@ -35,7 +35,9 @@ api/v1, api/dto      REST controllers (/api/v1), DTOs; errors are RFC 7807 probl
 api/events           SSE stream (/api/v1/events): snapshot + task.* events
 config/AppProperties every setting; bound in application.yml as ${ENV_VAR:default}
 service/             queue (DownloadQueueService), HLS + ffmpeg pipeline, TMDB (TmdbMetadataService),
-                     monitoring (library auto-queue), watchlist + daily availability check
+                     monitoring (library auto-queue), DubUpgradeService (episodes on disk without the default
+                     language, probed with ffprobe, re-downloaded when the source has it; dub_watch table),
+                     watchlist + daily availability check
 service/source       VixSrc (TMDB ids) and RaiPlay
 service/link         link downloads (MEGA etc., archives) and service/link/xdcc (IRC, DCC, passive DCC, UPnP)
 service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring with MDBList scores via
@@ -46,7 +48,7 @@ service/ratings      scores (RT, IMDb, Metacritic, Letterboxd, MDBList) + age/aw
                      within MDBLIST_DAILY_LIMIT requests; GET /api/v1/ratings?titles=MOVIE:603,…
 service/lists        MDBList lists followed per user (followed_list): a For you row each (GET /api/v1/lists/rows,
                      items kept 6 h), daily ListScheduler adds titles new on "auto" lists to the watchlist
-persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V12)
+persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V13)
 ```
 
 - Users: Authelia sets the `Remote-User` header. Per-user data (the watchlist) is keyed on it, with "default" when the header is missing.

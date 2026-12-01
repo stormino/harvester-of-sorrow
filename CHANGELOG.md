@@ -9,6 +9,10 @@ HoS, a minor version adds features, a patch version only fixes things.
 ### New
 - **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
   suggested minimum age and the awards a title won. Scores you already had fill in again by themselves.
+- **Episodes get their Italian dub later**: when an episode of a monitored show is on disk without Italian audio
+  (Phony, downloaded in English after the 7-day wait), HoS keeps checking for up to 90 days
+  (`MONITORING_DUB_UPGRADE_DAYS`). As soon as VixSrc has the Italian version, it downloads the episode again and
+  removes the English-only file. The Library shows which episodes are waiting ("dub pending: S01E01–E08").
 - **MDBList lists in For you**: the new **Lists** button finds lists on MDBList (search by name, or pick among
   your own and the most liked, like "Latest TV Shows" or "Italian Trending") and adds each as a row. A list can
   also send the titles that join it later to your watchlist: they're checked every morning (up to 10 a day per

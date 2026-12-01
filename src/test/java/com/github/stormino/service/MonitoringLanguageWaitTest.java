@@ -63,7 +63,8 @@ class MonitoringLanguageWaitTest {
         when(provider.supportedLanguages()).thenReturn(Set.of("it", "en"));
         when(queue.getAllTasks()).thenReturn(List.of());
 
-        service = new MonitoringService(mock(MonitoredShowRepository.class), queue, registry, properties, new ObjectMapper());
+        service = new MonitoringService(mock(MonitoredShowRepository.class), queue, registry, properties, new ObjectMapper(),
+                mock(DubUpgradeService.class));
         show = MonitoredShow.builder().id("1").title("Show").year(2026).tmdbId(42)
                 .source(MediaSource.VIXSRC).sourceMetadata(new VixSrcMetadata(42, null, null))
                 .directoryName("Show.2026").enabled(true).build();
