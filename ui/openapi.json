@@ -3739,13 +3739,47 @@
                 "properties": {
                     "tomatometer": {
                         "type": "integer",
-                        "description": "Critics' Tomatometer, 0-100",
+                        "description": "Rotten Tomatoes critics' Tomatometer, 0-100",
                         "format": "int32"
                     },
                     "audience": {
                         "type": "integer",
-                        "description": "Audience Popcornmeter, 0-100",
+                        "description": "Rotten Tomatoes audience Popcornmeter, 0-100",
                         "format": "int32"
+                    },
+                    "imdb": {
+                        "type": "integer",
+                        "description": "IMDb rating x10 (87 = 8.7), 0-100",
+                        "format": "int32"
+                    },
+                    "imdbVotes": {
+                        "type": "integer",
+                        "description": "IMDb votes",
+                        "format": "int32"
+                    },
+                    "metacritic": {
+                        "type": "integer",
+                        "description": "Metascore (critics), 0-100",
+                        "format": "int32"
+                    },
+                    "letterboxd": {
+                        "type": "integer",
+                        "description": "Letterboxd rating x20 (84 = 4.2/5), 0-100",
+                        "format": "int32"
+                    },
+                    "score": {
+                        "type": "integer",
+                        "description": "MDBList's combined score, 0-100",
+                        "format": "int32"
+                    },
+                    "ageRating": {
+                        "type": "integer",
+                        "description": "Minimum age suggested (Common Sense Media)",
+                        "format": "int32"
+                    },
+                    "awards": {
+                        "type": "string",
+                        "description": "Awards, in words (\"Won 4 Oscars. \u2026\")"
                     }
                 }
             }

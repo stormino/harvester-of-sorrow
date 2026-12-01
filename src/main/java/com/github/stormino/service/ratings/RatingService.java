@@ -1,6 +1,7 @@
 package com.github.stormino.service.ratings;
 
 import com.github.stormino.config.AppProperties;
+import com.github.stormino.model.DownloadTask.ContentType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -30,8 +31,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Rotten Tomatoes scores for any TMDB title. Answers are kept in SQLite: the UI gets what is kept at
- * once, and titles never asked are looked up on MDBList in the background, within a daily budget.
+ * Scores (Rotten Tomatoes, IMDb, Metacritic, Letterboxd, MDBList) for any TMDB title. Answers are kept in SQLite:
+ * the UI gets what is kept at once, and titles never asked are looked up on MDBList in the background, up to 200
+ * per request, within a daily budget of requests.
  */
 @Slf4j
 @Service
@@ -55,7 +57,7 @@ public class RatingService {
     /** Scores are asked again after a month (they move a little), "no score" after a week. */
     static final Duration KEEP = Duration.ofDays(30);
     static final Duration KEEP_NONE = Duration.ofDays(7);
-    private static final long PACE_MS = 150;
+    private static final long PACE_MS = 1000;
 
     private final MdbListClient client;
     private final RatingStore store;
@@ -69,6 +71,8 @@ public class RatingService {
     private final AtomicBoolean draining = new AtomicBoolean();
     private LocalDate day;
     private int usedToday;
+    /** What MDBList said was left today, after the last request. */
+    private Integer remoteLeft;
     private LocalDateTime pausedUntil = LocalDateTime.MIN;
 
     @Autowired
@@ -141,8 +145,9 @@ public class RatingService {
         if (!now.toLocalDate().equals(day)) {
             day = now.toLocalDate();
             usedToday = 0;
+            remoteLeft = null;
         }
-        return dailyLimit - usedToday;
+        return remoteLeft == null ? dailyLimit - usedToday : Math.min(dailyLimit - usedToday, remoteLeft);
     }
 
     private void drainLater() {
@@ -153,7 +158,7 @@ public class RatingService {
 
     private void drain() {
         try {
-            TitleKey next;
+            List<TitleKey> next;
             while ((next = take()) != null) {
                 ask(next);
                 if (paceMs > 0) {
@@ -173,27 +178,45 @@ public class RatingService {
         }
     }
 
-    /** The next title to ask, counted against today's budget; null when done or out of budget. */
-    private synchronized TitleKey take() {
+    /** The next titles to ask (one type, one request), counted against today's budget; null when done. */
+    private synchronized List<TitleKey> take() {
         LocalDateTime now = LocalDateTime.now(clock);
         if (queue.isEmpty() || now.isBefore(pausedUntil)) {
             return null;
         }
         if (budgetLeft(now) <= 0) {
-            log.info("Ratings: {} lookups used today, the other {} titles wait until tomorrow", usedToday, queue.size());
+            log.info("Ratings: no MDBList requests left today, {} titles wait until tomorrow", queue.size());
             queue.clear();
             return null;
         }
+        List<TitleKey> batch = new ArrayList<>();
         Iterator<TitleKey> it = queue.iterator();
-        TitleKey k = it.next();
-        it.remove();
+        ContentType type = null;
+        while (it.hasNext() && batch.size() < MdbListClient.MAX_BATCH) {
+            TitleKey k = it.next();
+            if (type == null || k.type() == type) {
+                type = k.type();
+                batch.add(k);
+                it.remove();
+            }
+        }
         usedToday++;
-        return k;
+        return batch;
     }
 
-    private void ask(TitleKey k) {
+    private void ask(List<TitleKey> batch) {
         try {
-            store.save(k, client.fetch(k.type(), k.tmdbId()), LocalDateTime.now(clock));
+            ContentType type = batch.getFirst().type();
+            MdbListClient.Batch answer = client.fetch(type, batch.stream().map(TitleKey::tmdbId).toList());
+            synchronized (this) {
+                if (answer.remaining() != null) {
+                    remoteLeft = answer.remaining();
+                }
+            }
+            LocalDateTime at = LocalDateTime.now(clock);
+            for (TitleKey k : batch) {
+                store.save(k, answer.found().getOrDefault(k.tmdbId(), TitleRating.NONE), at);
+            }
         } catch (MdbListClient.Refused e) {
             LocalDateTime now = LocalDateTime.now(clock);
             synchronized (this) {
@@ -202,7 +225,7 @@ public class RatingService {
             }
             log.warn("Ratings: {}; no more lookups until {}", e.getMessage(), pausedUntil);
         } catch (IOException | RuntimeException e) {
-            log.warn("Ratings: could not look up {}: {}", k, e.getMessage());
+            log.warn("Ratings: could not look up {} titles: {}", batch.size(), e.getMessage());
         }
     }
 

@@ -21,3 +21,30 @@ export function ratingLabel(r: TitleRating): string {
 export function pollAfter(pending: number, polls: number): number | false {
   return pending > 0 && polls < 20 ? 3000 : false;
 }
+
+/** "2.3M", "680K", "950". */
+export function compactCount(n: number): string {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)}K`;
+  return String(n);
+}
+
+export interface SiteScore { site: string; value: string; label: string }
+
+/** The scores besides Rotten Tomatoes, in each site's own scale: IMDb 8.7, Metacritic 73, Letterboxd 4.2. */
+export function otherScores(r: TitleRating | undefined): SiteScore[] {
+  if (!r) return [];
+  const out: SiteScore[] = [];
+  if (r.imdb != null) {
+    const v = (r.imdb / 10).toFixed(1);
+    out.push({ site: 'IMDb', value: v, label: `IMDb ${v}/10${r.imdbVotes ? ` (${compactCount(r.imdbVotes)} votes)` : ''}` });
+  }
+  if (r.metacritic != null) {
+    out.push({ site: 'Metacritic', value: String(r.metacritic), label: `Metascore ${r.metacritic}/100` });
+  }
+  if (r.letterboxd != null) {
+    const v = (r.letterboxd / 20).toFixed(1);
+    out.push({ site: 'Letterboxd', value: v, label: `Letterboxd ${v}/5` });
+  }
+  return out;
+}

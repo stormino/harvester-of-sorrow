@@ -1640,14 +1640,46 @@ export interface components {
         TitleRating: {
             /**
              * Format: int32
-             * @description Critics' Tomatometer, 0-100
+             * @description Rotten Tomatoes critics' Tomatometer, 0-100
              */
             tomatometer?: number;
             /**
              * Format: int32
-             * @description Audience Popcornmeter, 0-100
+             * @description Rotten Tomatoes audience Popcornmeter, 0-100
              */
             audience?: number;
+            /**
+             * Format: int32
+             * @description IMDb rating x10 (87 = 8.7), 0-100
+             */
+            imdb?: number;
+            /**
+             * Format: int32
+             * @description IMDb votes
+             */
+            imdbVotes?: number;
+            /**
+             * Format: int32
+             * @description Metascore (critics), 0-100
+             */
+            metacritic?: number;
+            /**
+             * Format: int32
+             * @description Letterboxd rating x20 (84 = 4.2/5), 0-100
+             */
+            letterboxd?: number;
+            /**
+             * Format: int32
+             * @description MDBList's combined score, 0-100
+             */
+            score?: number;
+            /**
+             * Format: int32
+             * @description Minimum age suggested (Common Sense Media)
+             */
+            ageRating?: number;
+            /** @description Awards, in words ("Won 4 Oscars. …") */
+            awards?: string;
         };
     };
     responses: never;
