@@ -5,6 +5,7 @@ import com.github.stormino.model.DownloadTask.ContentType;
 import com.github.stormino.service.MonitoringService;
 import com.github.stormino.service.TmdbMetadataService;
 import com.github.stormino.service.VixSrcAvailabilityService;
+import com.github.stormino.service.ratings.RatingService;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
@@ -61,6 +62,7 @@ public class SuggestionService {
     private final VixSrcAvailabilityService vixsrc;
     private final TmdbMetadataService metadata;
     private final MonitoringService monitoring;
+    private final RatingService ratings;
     private final ExecutorService fetchPool = Executors.newFixedThreadPool(6, daemon("suggest-fetch"));
     private final ExecutorService runner = Executors.newSingleThreadExecutor(daemon("suggest"));
     private final Map<String, CompletableFuture<Suggestions>> running = new ConcurrentHashMap<>();
@@ -68,7 +70,8 @@ public class SuggestionService {
     private final Map<String, String> lastError = new ConcurrentHashMap<>();
 
     public SuggestionService(JdbcClient jdbc, ObjectMapper json, AppProperties properties,
-                             VixSrcAvailabilityService vixsrc, TmdbMetadataService metadata, MonitoringService monitoring) {
+                             VixSrcAvailabilityService vixsrc, TmdbMetadataService metadata, MonitoringService monitoring,
+                             RatingService ratings) {
         OkHttpClient http = new OkHttpClient.Builder().callTimeout(Duration.ofSeconds(30)).build();
         this.store = new SuggestionStore(jdbc, json);
         this.tmdb = new TmdbCatalog(http, json, properties);
@@ -76,6 +79,7 @@ public class SuggestionService {
         this.vixsrc = vixsrc;
         this.metadata = metadata;
         this.monitoring = monitoring;
+        this.ratings = ratings;
     }
 
     public View view(String user) {
@@ -141,7 +145,7 @@ public class SuggestionService {
         Set<Integer> films = vixsrc.catalogue(false);
         Set<Integer> shows = vixsrc.catalogue(true);
         SuggestionEngine engine = new SuggestionEngine(tmdb,
-                (type, id) -> (type == ContentType.TV ? shows : films).contains(id), fetchPool);
+                (type, id) -> (type == ContentType.TV ? shows : films).contains(id), fetchPool, ratings::scoresNow);
         Suggestions s = engine.compute(signals, Instant.now(), LocalDate.now());
         store.saveSnapshot(user, s);
         log.info("Suggestions for {}: {} signals, {} rows in {} s", user, signals.size(), s.rows().size(),

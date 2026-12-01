@@ -9,6 +9,12 @@ HoS, a minor version adds features, a patch version only fixes things.
 ### New
 - **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
   suggested minimum age and the awards a title won. Scores you already had fill in again by themselves.
+- **Critics' picks** in For you: titles close to your taste that critics loved (Tomatometer 90%+ or Metascore 80+),
+  each with its scores as the reason.
+- **Hidden gems are judged by critics** now: little-known titles with 85%+ from critics, not just a high TMDB
+  rating from a few hundred fans.
+- **Weaker suggestions are dropped**: titles that critics and audiences both rated poorly (MDBList score under 55,
+  or critics under 40%) no longer show up, and critics' and audience scores count in the ranking.
 - Scores now come in batches of up to 200 titles, so a full For you page costs MDBList about 2 requests instead
   of about 150, and the free plan's 1,000 a day is no longer a limit in practice.
 

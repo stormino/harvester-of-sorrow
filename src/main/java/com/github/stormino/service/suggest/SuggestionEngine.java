@@ -1,6 +1,7 @@
 package com.github.stormino.service.suggest;
 
 import com.github.stormino.model.DownloadTask.ContentType;
+import com.github.stormino.service.ratings.TitleRating;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
@@ -21,6 +22,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -35,8 +37,9 @@ import java.util.stream.Collectors;
  *       Discover on the favourite themes (best rated first), acclaimed titles in languages the user
  *       rarely watches, and what comes out soon.</li>
  *   <li><b>Score</b> = how well it matches the profile, how many angles found it, how good it is
- *       (rating with few votes pulled to the middle) and how little known it is, minus how much it
- *       looks like what was dismissed.</li>
+ *       (TMDB rating with few votes pulled to the middle, blended with critics' and MDBList's scores
+ *       when known) and how little known it is, minus how much it looks like what was dismissed.
+ *       Titles that critics and audiences both found weak are dropped.</li>
  *   <li><b>Rows</b>, each title once, picked for variety (not twelve spy shows in a row).</li>
  * </ol>
  */
@@ -70,13 +73,21 @@ public class SuggestionEngine {
     private final TmdbCatalog tmdb;
     private final BiPredicate<ContentType, Integer> onVixSrc;
     private final Executor pool;
+    /** Scores from MDBList (Rotten Tomatoes, Metacritic, …) by title key; may leave titles out. */
+    private final Function<Collection<String>, Map<String, TitleRating>> critics;
     /** Popularity under which a title counts as little known: the lower 40% of this run's candidates. */
     private double gemPopularity = 30;
 
     public SuggestionEngine(TmdbCatalog tmdb, BiPredicate<ContentType, Integer> onVixSrc, Executor pool) {
+        this(tmdb, onVixSrc, pool, keys -> Map.of());
+    }
+
+    public SuggestionEngine(TmdbCatalog tmdb, BiPredicate<ContentType, Integer> onVixSrc, Executor pool,
+                            Function<Collection<String>, Map<String, TitleRating>> critics) {
         this.tmdb = tmdb;
         this.onVixSrc = onVixSrc;
         this.pool = pool;
+        this.critics = critics;
     }
 
     /** One known title: all its signals together. */
@@ -92,6 +103,8 @@ public class SuggestionEngine {
         final List<Prov> provs = new ArrayList<>();
         double support;
         TitleDetails details;
+        /** MDBList's scores, null when unknown. */
+        TitleRating rating;
         double match;
         double negative;
         double score;
@@ -162,17 +175,20 @@ public class SuggestionEngine {
         pool.values().forEach(p -> score(p, taste, avoid, features(p.c), today));
         List<Pool> refine = pickToRefine(pool.values());
         Map<String, TitleDetails> details = fetch(refine.stream().map(p -> new Object[]{p.c.type(), p.c.tmdbId()}).toList());
+        Map<String, TitleRating> ratings = ratings(refine);
         for (Pool p : refine) {
             p.details = details.get(p.c.key());
+            p.rating = ratings.get(p.c.key());
             if (p.details != null) {
                 score(p, taste, avoid, features(p.details), today);
             }
         }
-        List<Pool> ranked = refine.stream().filter(p -> p.details != null)
+        List<Pool> scored = refine.stream().filter(p -> p.details != null).toList();
+        List<Pool> ranked = scored.stream().filter(p -> !weak(p, today))
                 .sorted(Comparator.comparingDouble((Pool p) -> p.score).reversed()).toList();
         List<Suggestions.Row> rows = rows(ranked, seeds, taste, today);
-        log.info("Suggestions: {} known titles, {} candidates, {} scored, {} rows", known.size(), pool.size(),
-                ranked.size(), rows.size());
+        log.info("Suggestions: {} known titles, {} candidates, {} scored ({} with critics' scores, {} weak dropped), {} rows",
+                known.size(), pool.size(), scored.size(), ratings.size(), scored.size() - ranked.size(), rows.size());
         return new Suggestions(now, basedOn, rows);
     }
 
@@ -460,6 +476,45 @@ public class SuggestionEngine {
 
     // ---- scoring ----
 
+    private Map<String, TitleRating> ratings(List<Pool> refine) {
+        try {
+            return critics.apply(refine.stream().map(p -> p.c.key()).toList());
+        } catch (RuntimeException e) {
+            log.warn("Suggestions: no critics' scores this time: {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /** What critics think, 0..1: the Tomatometer and the Metascore (averaged when both), null when neither. */
+    static Double critics(TitleRating r) {
+        if (r == null || r.tomatometer() == null && r.metacritic() == null) {
+            return null;
+        }
+        if (r.tomatometer() == null || r.metacritic() == null) {
+            return (r.tomatometer() != null ? r.tomatometer() : r.metacritic()) / 100.0;
+        }
+        return (r.tomatometer() + r.metacritic()) / 200.0;
+    }
+
+    /** Acclaimed: a Tomatometer of 90+ (not contradicted by the Metascore) or a Metascore of 80+. */
+    static boolean acclaimed(TitleRating r) {
+        return r != null && (r.tomatometer() != null && r.tomatometer() >= 90 && (r.metacritic() == null || r.metacritic() >= 70)
+                || r.metacritic() != null && r.metacritic() >= 80);
+    }
+
+    /**
+     * Critics and audiences both found it weak: MDBList's combined score under 55, or critics under 40% with
+     * no strong combined score to make up for it. Titles not out yet are never weak.
+     */
+    static boolean weak(Pool p, LocalDate today) {
+        TitleRating r = p.rating;
+        if (r == null || upcoming(p.title(), today)) {
+            return false;
+        }
+        Double crit = critics(r);
+        return r.score() != null && r.score() < 55 || crit != null && crit < 0.4 && (r.score() == null || r.score() < 65);
+    }
+
     /** A rating with few votes pulled towards 6.5, mapped to 0..1 (5 → 0, 9 → 1). */
     static double quality(Candidate c) {
         double m = 150;
@@ -472,9 +527,23 @@ public class SuggestionEngine {
         return Math.max(0, Math.min(1, 1 - Math.log10(1 + c.popularity()) / Math.log10(400)));
     }
 
-    /** Highly rated by enough people, yet little known (by this run's standards). */
-    boolean gem(Candidate c) {
-        return c.voteAverage() >= 7.3 && c.voteCount() >= 60 && c.voteCount() <= 1500 && c.popularity() <= gemPopularity;
+    /**
+     * Little known (by this run's standards) yet excellent: critics 85+ when they reviewed it (and few IMDb
+     * votes), otherwise a high TMDB rating from enough people.
+     */
+    boolean gem(Candidate c, TitleRating r) {
+        if (c.popularity() > gemPopularity) {
+            return false;
+        }
+        Double crit = critics(r);
+        if (crit != null) {
+            return crit >= 0.85 && (r.imdbVotes() == null || r.imdbVotes() <= 60_000);
+        }
+        return c.voteAverage() >= 7.3 && c.voteCount() >= 60 && c.voteCount() <= 1500;
+    }
+
+    boolean gem(Pool p) {
+        return gem(p.title(), p.rating);
     }
 
     /**
@@ -500,8 +569,31 @@ public class SuggestionEngine {
         double support = p.support / (p.support + 3);
         double angles = p.provs.stream().map(Prov::kind).distinct().count();
         double quality = upcoming(c, today) || c.voteCount() < 10 ? 0.5 : quality(c);
+        if (p.rating != null && !upcoming(c, today)) {
+            quality = blend(quality, p.rating);
+        }
         p.score = 0.42 * p.match + 0.22 * support + 0.05 * (angles - 1) + 0.18 * quality + 0.14 * novelty(c)
                 - 0.35 * p.negative;
+    }
+
+    /**
+     * TMDB's quality (0..1) with MDBList's combined score (50 → 0, 90 → 1) and the critics' (40% → 0, 95% → 1)
+     * when known: TMDB's own rating is easily pushed up by fans.
+     */
+    static double blend(double tmdbQuality, TitleRating r) {
+        double q = tmdbQuality;
+        if (r.score() != null) {
+            q = 0.5 * q + 0.5 * clamp((r.score() - 50) / 40.0);
+        }
+        Double crit = critics(r);
+        if (crit != null) {
+            q = 0.7 * q + 0.3 * clamp((crit - 0.4) / 0.55);
+        }
+        return q;
+    }
+
+    private static double clamp(double x) {
+        return Math.max(0, Math.min(1, x));
     }
 
     /** The best overall, plus enough of each angle that every row can still be filled. */
@@ -517,7 +609,7 @@ public class SuggestionEngine {
     // ---- rows ----
 
     /** The order rows are shown in. */
-    static final List<String> ORDER = List.of("TOP", "BECAUSE", "PERSON", "THEME", "GEMS", "BUBBLE", "COLLECTION", "SOON");
+    static final List<String> ORDER = List.of("TOP", "BECAUSE", "CRITICS", "PERSON", "THEME", "GEMS", "BUBBLE", "COLLECTION", "SOON");
 
     /**
      * Rows that need a particular kind of title (a person's work, a collection, another language)
@@ -572,6 +664,13 @@ public class SuggestionEngine {
                     p -> soonReason(p.title(), today));
         }
 
+        List<Pool> acclaimed = current.stream().filter(p -> acclaimed(p.rating) && p.match > 0.2 && !used.contains(p.c.key()))
+                .toList();
+        if (acclaimed.size() >= 4) {
+            row(rows, used, "critics", "CRITICS", "Critics' picks", "Acclaimed by critics, in what you like",
+                    diverse(acclaimed, used, 10, 0.3), p -> criticsReason(p.rating));
+        }
+
         row(rows, used, "top", "TOP", "Top picks for you", "The best match for everything you watch and save",
                 diverse(current, used, 12, 0.35), p -> reason(p, taste, true));
 
@@ -605,11 +704,12 @@ public class SuggestionEngine {
             }
         }
 
-        List<Pool> gems = current.stream().filter(p -> gem(p.title()) && p.match > 0.25 && !used.contains(p.c.key())).toList();
+        List<Pool> gems = current.stream().filter(p -> gem(p) && p.match > 0.25 && !used.contains(p.c.key())).toList();
         if (gems.size() >= 4) {
-            row(rows, used, "gems", "GEMS", "Hidden gems", "Highly rated, little known, close to your taste",
-                    diverse(gems, used, ROW, 0.3), p -> gemReason(p.title()));
+            row(rows, used, "gems", "GEMS", "Hidden gems", "Loved by critics, little known, close to your taste",
+                    diverse(gems, used, ROW, 0.3), SuggestionEngine::gemReason);
         }
+
 
         List<Suggestions.Row> ordered = new ArrayList<>(rows);
         ordered.sort(Comparator.comparingInt(r -> ORDER.indexOf(r.kind())));
@@ -668,7 +768,7 @@ public class SuggestionEngine {
         if (c.originalLanguage() != null && !c.originalLanguage().equals("en")) {
             tags.add(language(c.originalLanguage()));
         }
-        if (gem(c)) {
+        if (gem(p)) {
             tags.add("Hidden gem");
         }
         return new Suggestions.Item(c.key(), c.type(), c.tmdbId(), c.title(),
@@ -705,8 +805,8 @@ public class SuggestionEngine {
         if (!shared.isEmpty()) {
             return capitalise(String.join(" · ", shared));
         }
-        if (gem(p.title())) {
-            return gemReason(p.title());
+        if (gem(p)) {
+            return gemReason(p);
         }
         Candidate c = p.title();
         return c.voteCount() >= 10 ? String.format(Locale.ROOT, "%.1f★ · %s", c.voteAverage(), genreName(c)) : genreName(c);
@@ -733,8 +833,24 @@ public class SuggestionEngine {
         return out;
     }
 
-    private static String gemReason(Candidate c) {
+    private static String gemReason(Pool p) {
+        Candidate c = p.title();
+        if (critics(p.rating) != null) {
+            return "Hidden gem · " + criticsReason(p.rating);
+        }
         return "Hidden gem · " + String.format(Locale.ROOT, "%.1f", c.voteAverage()) + "★ from " + votes(c.voteCount()) + " votes";
+    }
+
+    /** "Tomatometer 96% · Metascore 84". */
+    static String criticsReason(TitleRating r) {
+        List<String> out = new ArrayList<>();
+        if (r.tomatometer() != null) {
+            out.add("Tomatometer " + r.tomatometer() + "%");
+        }
+        if (r.metacritic() != null) {
+            out.add("Metascore " + r.metacritic());
+        }
+        return String.join(" · ", out);
     }
 
     private static String soonReason(Candidate c, LocalDate today) {

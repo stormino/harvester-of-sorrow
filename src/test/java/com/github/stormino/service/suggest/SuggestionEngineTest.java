@@ -1,6 +1,7 @@
 package com.github.stormino.service.suggest;
 
 import com.github.stormino.model.DownloadTask.ContentType;
+import com.github.stormino.service.ratings.TitleRating;
 import okhttp3.OkHttpClient;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -132,6 +133,62 @@ class SuggestionEngineTest {
 
     Suggestions run() {
         return new SuggestionEngine(tmdb, (t, id) -> id == 10, Runnable::run).compute(signals(), NOW, TODAY);
+    }
+
+    Suggestions run(Map<String, TitleRating> critics) {
+        return new SuggestionEngine(tmdb, (t, id) -> id == 10, Runnable::run, keys -> critics).compute(signals(), NOW, TODAY);
+    }
+
+    static TitleRating rt(Integer tomatometer, Integer metacritic, Integer score) {
+        return new TitleRating(tomatometer, null, null, 20_000, metacritic, null, score, null, null);
+    }
+
+    static Optional<Suggestions.Item> find(Suggestions s, String key) {
+        return all(s).stream().filter(i -> i.titleKey().equals(key)).findFirst();
+    }
+
+    @Test
+    void dropsWhatCriticsAndAudiencesFoundWeak() {
+        assertTrue(find(run(), "TV:20").isPresent() && find(run(), "TV:21").isPresent(), "both suggested without scores");
+        Suggestions s = run(Map.of("TV:20", rt(null, null, 45), "TV:21", rt(30, null, null), "TV:22", rt(30, null, 70)));
+        assertTrue(find(s, "TV:20").isEmpty(), "combined score under 55");
+        assertTrue(find(s, "TV:21").isEmpty(), "critics under 40%");
+        assertTrue(find(s, "TV:22").isPresent(), "panned by critics, but liked overall");
+    }
+
+    @Test
+    void criticsDecideWhatIsAHiddenGem() {
+        Suggestions before = run();
+        assertTrue(find(before, "TV:900").orElseThrow().tags().contains("Hidden gem"), "TMDB rating alone");
+        Suggestions s = run(Map.of("TV:900", rt(70, null, 75), "TV:902", rt(100, 88, 85)));
+        assertFalse(find(s, "TV:900").orElseThrow().tags().contains("Hidden gem"), "critics only liked it");
+        assertTrue(find(s, "TV:902").orElseThrow().tags().contains("Hidden gem"));
+    }
+
+    @Test
+    void criticsPicksAreAcclaimedTitlesCloseToTheTaste() {
+        Map<String, TitleRating> critics = new HashMap<>();
+        for (String k : List.of("TV:10", "TV:20", "TV:21", "TV:22", "TV:23", "MOVIE:12", "TV:30", "TV:31", "TV:32", "TV:33", "TV:34")) {
+            critics.put(k, rt(96, 84, 80));
+        }
+        Suggestions s = run(critics);
+        Suggestions.Row row = s.rows().stream().filter(r -> r.kind().equals("CRITICS")).findFirst().orElseThrow(
+                () -> new AssertionError("no Critics' picks in " + s.rows().stream().map(Suggestions.Row::id).toList()));
+        assertEquals("Critics' picks", row.title());
+        assertTrue(row.items().size() >= 4);
+        row.items().forEach(i -> assertEquals("Tomatometer 96% · Metascore 84", i.reason()));
+    }
+
+    @Test
+    void criticsScoresAndAcclaim() {
+        assertEquals(0.9, SuggestionEngine.critics(rt(96, 84, null)));
+        assertEquals(0.6, SuggestionEngine.critics(rt(60, null, null)));
+        assertEquals(null, SuggestionEngine.critics(rt(null, null, 80)));
+        assertTrue(SuggestionEngine.acclaimed(rt(92, null, null)));
+        assertFalse(SuggestionEngine.acclaimed(rt(92, 60, null)), "the Metascore disagrees");
+        assertTrue(SuggestionEngine.acclaimed(rt(null, 81, null)));
+        assertTrue(SuggestionEngine.blend(0.5, rt(95, 90, 88)) > 0.5);
+        assertTrue(SuggestionEngine.blend(0.5, rt(20, 30, 50)) < 0.3);
     }
 
     static List<Suggestions.Item> all(Suggestions s) {

@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -125,6 +126,57 @@ public class RatingService {
             return new View(true, ratings, pending);
         }
         return new View(true, ratings, List.of());
+    }
+
+    /**
+     * For the suggestions run (a background thread that can wait): the scores of these titles, after asking
+     * MDBList right away for the ones never asked or old, within today's budget. Titles without any score are
+     * left out.
+     */
+    public Map<String, TitleRating> scoresNow(Collection<String> titles) {
+        if (!available) {
+            return Map.of();
+        }
+        List<TitleKey> keys = titles.stream().map(TitleKey::parse).flatMap(Optional::stream).distinct().toList();
+        LocalDateTime now = LocalDateTime.now(clock);
+        Map<String, RatingStore.Kept> kept = store.find(keys);
+        Map<ContentType, List<TitleKey>> ask = new LinkedHashMap<>();
+        for (TitleKey k : keys) {
+            RatingStore.Kept c = kept.get(k.toString());
+            if (c == null || c.at().plus(c.rating().empty() ? KEEP_NONE : KEEP).isBefore(now)) {
+                ask.computeIfAbsent(k.type(), t -> new ArrayList<>()).add(k);
+            }
+        }
+        boolean asked = false;
+        for (List<TitleKey> ofType : ask.values()) {
+            for (int i = 0; i < ofType.size(); i += MdbListClient.MAX_BATCH) {
+                if (!reserve()) {
+                    break;
+                }
+                ask(ofType.subList(i, Math.min(ofType.size(), i + MdbListClient.MAX_BATCH)));
+                asked = true;
+            }
+        }
+        if (asked) {
+            kept = store.find(keys);
+        }
+        Map<String, TitleRating> out = new LinkedHashMap<>();
+        kept.forEach((k, v) -> {
+            if (!v.rating().empty()) {
+                out.put(k, v.rating());
+            }
+        });
+        return out;
+    }
+
+    /** One request off today's budget, false when there is none left or MDBList said stop. */
+    private synchronized boolean reserve() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (now.isBefore(pausedUntil) || budgetLeft(now) <= 0) {
+            return false;
+        }
+        usedToday++;
+        return true;
     }
 
     /** False when nothing can be asked now (budget used, MDBList said stop). */

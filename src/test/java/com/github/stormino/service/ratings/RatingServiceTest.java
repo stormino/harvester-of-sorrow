@@ -239,6 +239,18 @@ class RatingServiceTest {
     }
 
     @Test
+    void theSuggestionsRunWaitsForTheScores() {
+        RatingService s = new RatingService(client("key"), new RatingStore(jdbc), true, 2, clock, r -> { }, 0);
+        assertEquals(Map.of("MOVIE:603", MATRIX_RATING), s.scoresNow(List.of("MOVIE:603", "MOVIE:99", "TV:1399")).entrySet()
+                .stream().filter(e -> e.getKey().startsWith("MOVIE")).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)));
+        assertEquals(2, calls.size(), "one request per type, at once");
+        s.scoresNow(List.of("MOVIE:603", "MOVIE:99"));
+        assertEquals(2, calls.size(), "kept");
+        assertTrue(s.scoresNow(List.of("MOVIE:5")).isEmpty(), "budget used: what is kept, nothing more");
+        assertEquals(2, calls.size());
+    }
+
+    @Test
     void doesNothingWithoutAKey() {
         RatingService s = new RatingService(client(""), new RatingStore(jdbc), false, 100, clock, Runnable::run, 0);
         RatingService.View v = s.lookup(List.of("MOVIE:603"));
