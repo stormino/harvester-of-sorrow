@@ -17,7 +17,7 @@ public record Suggestions(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Row> rows) {
 
     /**
-     * @param kind TOP, BECAUSE, PERSON, COLLECTION, THEME, GEMS, BUBBLE, SOON
+     * @param kind TOP, BECAUSE, CRITICS, PERSON, COLLECTION, THEME, GEMS, BUBBLE, SOON
      */
     @Schema(name = "SuggestionRow")
     public record Row(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String id, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String kind, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title, String subtitle,

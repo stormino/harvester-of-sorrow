@@ -38,7 +38,8 @@ service/             queue (DownloadQueueService), HLS + ffmpeg pipeline, TMDB (
                      monitoring (library auto-queue), watchlist + daily availability check
 service/source       VixSrc (TMDB ids) and RaiPlay
 service/link         link downloads (MEGA etc., archives) and service/link/xdcc (IRC, DCC, passive DCC, UPnP)
-service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring, rows), TmdbCatalog (own TMDB
+service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring with MDBList scores via
+                     RatingService.scoresNow, weak titles dropped, rows incl. Critics' picks), TmdbCatalog (own TMDB
                      v3 client, append_to_response, cached), JellyfinClient, SuggestionStore (JdbcClient)
 service/ratings      scores (RT, IMDb, Metacritic, Letterboxd, MDBList) + age/awards from MDBList by TMDB id, batch
                      POST /tmdb/{movie|show} (200 ids = 1 request), cached in title_rating, fetched in the background
