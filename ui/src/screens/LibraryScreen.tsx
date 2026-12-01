@@ -13,6 +13,7 @@ import { Switch } from '../components/Switch';
 import { useToast } from '../components/Toast';
 import { formatDateTime } from '../lib/format';
 import { useIsMobile } from '../lib/useMediaQuery';
+import { episodeRanges } from '../lib/episodes';
 import { MonitorDialog } from './MonitorDialog';
 import base from './Screen.module.css';
 import s from './LibraryScreen.module.css';
@@ -201,6 +202,18 @@ function RowButtons({ e, actions }: { e: LibraryEntry; actions: RowActions }) {
   );
 }
 
+/** Episodes on disk without audio in the default language, downloaded again when the source gets it. */
+function DubPending({ m }: { m: LibraryEntry['monitored'] }) {
+  if (!m?.waitingForDub.length) return null;
+  const eps = episodeRanges(m.waitingForDub);
+  return (
+    <span className={s.dub} data-testid="dub-pending"
+      title={`${eps}: no audio in your language yet. HoS checks at every run and downloads them again as soon as the source has it.`}>
+      dub pending: {eps}
+    </span>
+  );
+}
+
 function LibraryRow({ e, actions }: { e: LibraryEntry; actions: RowActions }) {
   const m = e.monitored;
   return (
@@ -211,6 +224,7 @@ function LibraryRow({ e, actions }: { e: LibraryEntry; actions: RowActions }) {
         <span className={s.dir} title={e.directoryName}>{e.directoryName}</span>
         {e.completed && <CompletedBadge status={e.showStatus} />}
         {!e.directoryExists && <span className={s.missing}>folder missing</span>}
+        <DubPending m={m} />
       </div>
       <div className={s.actions} role="cell"><RowButtons e={e} actions={actions} /></div>
       <div className={s.num} role="cell">{e.seasonCount}</div>
@@ -237,6 +251,7 @@ function LibraryCard({ e, actions }: { e: LibraryEntry; actions: RowActions }) {
         {m && <span>{sourceLabel(m.source)}</span>}
         {m && <span className="mono">{formatDateTime(m.lastCheckedAt)}</span>}
         {!e.directoryExists && <span className={s.missing}>folder missing</span>}
+        <DubPending m={m} />
       </div>
       <div className={s.cardActions}><RowButtons e={e} actions={actions} /></div>
     </div>

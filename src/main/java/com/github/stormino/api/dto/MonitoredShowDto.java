@@ -17,5 +17,8 @@ public record MonitoredShowDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean enabled,
         Instant lastCheckedAt,
         Instant lastNewEpisodeAt,
-        Instant createdAt
+        Instant createdAt,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Episodes on disk without audio in the default language, re-downloaded when the source gets it (\"S01E07\")")
+        java.util.List<String> waitingForDub
 ) {}

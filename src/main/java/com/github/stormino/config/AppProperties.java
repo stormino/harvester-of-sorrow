@@ -78,6 +78,13 @@ public class AppProperties {
          */
         @Min(0)
         private int languageWaitDays = 7;
+        /**
+         * Episodes of monitored shows on disk without audio in the default language (downloaded after the wait,
+         * or before) are checked for it at every monitoring run, for this many days from the file's date: when the
+         * source gets it, the episode is downloaded again and replaces the old file. 0 turns it off.
+         */
+        @Min(0)
+        private int dubUpgradeDays = 90;
     }
 
     @Data

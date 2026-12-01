@@ -49,6 +49,7 @@ All settings are environment variables; the Settings screen shows them read-only
 | `MONITORING_ENABLED` | `true` | Periodic check of monitored shows |
 | `MONITORING_CRON` | `0 0 3,6 * * *` | When monitored shows are checked (Spring cron, server time zone): 03:00 and 06:00 |
 | `MONITORING_LANGUAGE_WAIT_DAYS` | `7` | Days a new episode waits for audio in `DEFAULT_LANGUAGE` before it is downloaded anyway |
+| `MONITORING_DUB_UPGRADE_DAYS` | `90` | Days (from the file's date) HoS keeps checking episodes of monitored shows that have no audio in `DEFAULT_LANGUAGE`; when the source gets it, the episode is downloaded again and replaces the old file. `0` turns it off |
 | `WATCHLIST_CHECK_ENABLED` | `true` | Daily check of the watchlist titles no source had when they were saved |
 | `WATCHLIST_CHECK_CRON` | `0 0 7 * * *` | When that check runs (Spring cron, server time zone): 07:00 |
 | `SUGGESTIONS_ENABLED` | `true` | Nightly refresh of every user's "For you" suggestions (the tab works without it) |

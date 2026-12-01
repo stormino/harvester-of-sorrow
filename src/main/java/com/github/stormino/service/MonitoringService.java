@@ -44,6 +44,7 @@ public class MonitoringService {
     private final MediaSourceRegistry sourceRegistry;
     private final AppProperties properties;
     private final ObjectMapper objectMapper;
+    private final DubUpgradeService dubs;
 
     // -------------------------------------------------------------------------
     // CRUD
@@ -85,6 +86,7 @@ public class MonitoringService {
 
     public void removeMonitoredShow(String id) {
         repository.deleteById(id);
+        dubs.forgetShow(id);
         log.info("Removed monitored show: {}", id);
     }
 
@@ -288,8 +290,16 @@ public class MonitoringService {
         }
 
         updateCheckTimestamp(show, enqueued > 0 ? LocalDateTime.now() : null);
-        log.info("Check complete for '{}': {} new episode(s) enqueued", show.getTitle(), enqueued);
-        return enqueued;
+        // Episodes downloaded without the preferred language: replaced once the source has it
+        int replacing = 0;
+        try {
+            replacing = dubs.check(show, provider, content, showDir, preferredLanguage, defaultLanguages, quality, episodes);
+        } catch (RuntimeException e) {
+            log.warn("Could not check '{}' for episodes missing '{}' audio: {}", show.getTitle(), preferredLanguage, e.getMessage());
+        }
+        log.info("Check complete for '{}': {} new episode(s) enqueued{}", show.getTitle(), enqueued,
+                replacing > 0 ? ", " + replacing + " re-downloaded with '" + preferredLanguage + "' audio" : "");
+        return enqueued + replacing;
     }
 
     /**

@@ -912,6 +912,8 @@ export interface components {
             lastNewEpisodeAt?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** @description Episodes on disk without audio in the default language, re-downloaded when the source gets it ("S01E07") */
+            waitingForDub: string[];
         };
         /** @description Result of probing an external tool */
         ToolCheckDto: {

@@ -15,6 +15,7 @@ hos:
     enabled: ${MONITORING_ENABLED:true}
     cron: ${MONITORING_CRON:0 0 3,6 * * *}
     language-wait-days: ${MONITORING_LANGUAGE_WAIT_DAYS:7}
+    dub-upgrade-days: ${MONITORING_DUB_UPGRADE_DAYS:90}
 
   # Daily check of the watchlist titles no source had when they were saved
   watchlist:

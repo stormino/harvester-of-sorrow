@@ -1819,7 +1819,8 @@
                     "enabled",
                     "id",
                     "source",
-                    "title"
+                    "title",
+                    "waitingForDub"
                 ],
                 "type": "object",
                 "properties": {
@@ -1865,6 +1866,13 @@
                     "createdAt": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "waitingForDub": {
+                        "type": "array",
+                        "description": "Episodes on disk without audio in the default language, re-downloaded when the source gets it (\"S01E07\")",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "description": "A show directory linked to a source for automatic new-episode downloads"

@@ -46,6 +46,7 @@ public class LibraryController {
     private final ShowStatusService showStatus;
     private final SourceRefCodec sourceRefCodec;
     private final AppProperties properties;
+    private final com.github.stormino.service.DubUpgradeService dubs;
 
     @Operation(summary = "Library entries",
             description = "Every folder under DOWNLOAD_TV_SHOWS_PATH plus monitored shows whose folder is gone, "
@@ -171,6 +172,7 @@ public class LibraryController {
                 s.isEnabled(),
                 TaskMapper.toInstant(s.getLastCheckedAt()),
                 TaskMapper.toInstant(s.getLastNewEpisodeAt()),
-                TaskMapper.toInstant(s.getCreatedAt()));
+                TaskMapper.toInstant(s.getCreatedAt()),
+                dubs.waiting(s.getId()));
     }
 }
