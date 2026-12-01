@@ -4,6 +4,18 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 9.0.0 — unreleased
+
+### New
+- **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
+  suggested minimum age and the awards a title won. Scores you already had fill in again by themselves.
+- Scores now come in batches of up to 200 titles, so a full For you page costs MDBList about 2 requests instead
+  of about 150, and the free plan's 1,000 a day is no longer a limit in practice.
+
+### Fixed
+- A score that MDBList loses for a while (it happened to The Matrix's Tomatometer) no longer disappears from HoS:
+  the last known one is kept until MDBList has it again.
+
 ## 8.3.0 — 2026-12-01
 
 ### New

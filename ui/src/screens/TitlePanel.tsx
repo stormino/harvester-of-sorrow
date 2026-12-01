@@ -3,6 +3,7 @@ import { useRatings } from '../api/ratings';
 import { sourceLabel } from '../components/Badge';
 import { Dialog } from '../components/Dialog';
 import { SearchIcon, StarIcon } from '../components/Icons';
+import { SiteScores } from '../components/SiteScores';
 import { Tomato } from '../components/Tomato';
 import { bestRelease, notYetLabel, type TitleGroup } from '../lib/titles';
 import { useWatchlist } from '../lib/useWatchlist';
@@ -73,6 +74,7 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
                 </a>
               )}
             </div>
+            <SiteScores rating={ratings[group.key]} />
             {group.overview && <p className={s.overview}>{group.overview}</p>}
             <div className={s.headActions}>
               <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
