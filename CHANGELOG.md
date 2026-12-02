@@ -4,7 +4,10 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## 9.0.0 — unreleased
+## 9.0.0 — 2026-12-02
+
+HoS now helps you decide what to watch and keeps you posted: scores from five sites, critics' picks, MDBList
+lists, a calendar of what's coming, Italian dubs swapped in when they come out, and push notifications.
 
 ### New
 - **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
