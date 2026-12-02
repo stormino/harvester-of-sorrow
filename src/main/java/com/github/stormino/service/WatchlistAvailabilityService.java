@@ -45,15 +45,18 @@ public class WatchlistAvailabilityService {
     private final MediaSourceRegistry sources;
     private final ObjectProvider<XdccSearch> xdccSearch;
     private final ObjectProvider<XdccResults> xdccResults;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public WatchlistAvailabilityService(WatchlistItemRepository repository, WatchlistService watchlist,
                                         MediaSourceRegistry sources, ObjectProvider<XdccSearch> xdccSearch,
-                                        ObjectProvider<XdccResults> xdccResults) {
+                                        ObjectProvider<XdccResults> xdccResults,
+                                        org.springframework.context.ApplicationEventPublisher events) {
         this.repository = repository;
         this.watchlist = watchlist;
         this.sources = sources;
         this.xdccSearch = xdccSearch;
         this.xdccResults = xdccResults;
+        this.events = events;
     }
 
     /** Checks every user's waiting titles; returns how many became available. */
@@ -91,6 +94,12 @@ public class WatchlistAvailabilityService {
             for (WatchlistItemRecord r : same) {
                 if (f.any()) {
                     repository.markAvailable(r.getId(), now, String.join(",", f.sources()), f.query());
+                    events.publishEvent(new com.github.stormino.service.notify.Notice(r.getUserName(),
+                            com.github.stormino.service.notify.Notice.Kind.AVAILABLE,
+                            r.getTitle() + (r.getYear() != null ? " (" + r.getYear() + ")" : "") + " can now be downloaded",
+                            "Found on " + f.sources().stream().map(WatchlistAvailabilityService::sourceName)
+                                    .collect(java.util.stream.Collectors.joining(", ")) + ". It's on your watchlist.",
+                            r.getPosterUrl(), "/watchlist"));
                 } else {
                     repository.markChecked(r.getId(), now);
                 }
@@ -164,5 +173,13 @@ public class WatchlistAvailabilityService {
 
     private Optional<MediaSourceProvider> provider(MediaSource source) {
         return sources.all().stream().filter(p -> p.source() == source).findFirst();
+    }
+
+    private static String sourceName(String source) {
+        return switch (source) {
+            case "VIXSRC" -> "VixSrc";
+            case "RAIPLAY" -> "RaiPlay";
+            default -> source;
+        };
     }
 }

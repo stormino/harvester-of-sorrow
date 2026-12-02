@@ -9,6 +9,10 @@ HoS, a minor version adds features, a patch version only fixes things.
 ### New
 - **More scores in the title details**: IMDb, Metacritic and Letterboxd next to Rotten Tomatoes, plus the
   suggested minimum age and the awards a title won. Scores you already had fill in again by themselves.
+- **Push notifications** (Settings › Notifications), through the free ntfy app: a download finished or failed, a
+  watchlist title can now be downloaded, an episode got its Italian dub, your lists added titles to the watchlist. Each
+  user turns them on, picks what to hear about, and subscribes to their own random topic; several at once come as one
+  message, and quiet hours hold them until morning. Set `PUBLIC_URL` so tapping one opens HoS.
 - **Calendar** (in the menu): new episodes of your monitored shows and of the shows on your watchlist, with
   their air time (from TVmaze), premieres and finales, and what's already in the library; plus when the films on your
   watchlist come out digitally and in cinemas (Italian dates first). Last week is one tap away.

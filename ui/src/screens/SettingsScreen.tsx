@@ -11,6 +11,7 @@ import { useToast } from '../components/Toast';
 import { formatBytes } from '../lib/format';
 import { IrcAccountPanel } from './IrcAccountPanel';
 import base from './Screen.module.css';
+import { NotificationsPanel } from './NotificationsPanel';
 import s from './SettingsScreen.module.css';
 
 const RESTART_NOTE = 'Read-only. Change via environment variables (or application.yml) and restart.';
@@ -37,6 +38,8 @@ export function SettingsScreen() {
       {settings.isError && (
         <p className={`${base.empty} ${base.error}`} role="alert">Could not load settings: {(settings.error as Error).message}</p>
       )}
+
+      <NotificationsPanel />
 
       {cfg && (
         <>

@@ -1,5 +1,5 @@
 import type {
-  Calendar, CheckResult, ClearResult, FollowedLists, MdbListInfo, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
+  Calendar, CheckResult, NotificationSettings, NotificationSettingsRequest, ClearResult, FollowedLists, MdbListInfo, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
   LinkProvider, LinkResolution, MonitoredShow, TmdbMatch, XdccSearch, XdccStatus,
   MonitoredShowRequest, Ratings, SearchResult, SearchType, Settings, Source, SourcesInfo,
   SuggestionRow, SuggestionsView, SuggestionVerdict, SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
@@ -60,6 +60,10 @@ export const api = {
   checkWatchlist: () => request<WatchlistItem[]>('POST', '/watchlist/check'),
   suggestions: () => request<SuggestionsView>('GET', '/suggestions'),
   calendar: () => request<Calendar>('GET', '/calendar'),
+  notifications: () => request<NotificationSettings>('GET', '/notifications'),
+  updateNotifications: (req: NotificationSettingsRequest) => request<NotificationSettings>('PUT', '/notifications', req),
+  newNotificationTopic: () => request<NotificationSettings>('POST', '/notifications/topic'),
+  testNotification: () => request<void>('POST', '/notifications/test'),
   lists: () => request<FollowedLists>('GET', '/lists'),
   searchLists: (query: string) => request<MdbListInfo[]>('GET', `/lists/search?query=${enc(query)}`),
   followList: (listId: number, autoWatchlist: boolean) => request<FollowedLists>('POST', '/lists', { listId, autoWatchlist }),

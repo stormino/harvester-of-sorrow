@@ -46,11 +46,14 @@ service/suggest      "For you": SuggestionEngine (taste profile, candidates, sco
 service/ratings      scores (RT, IMDb, Metacritic, Letterboxd, MDBList) + age/awards from MDBList by TMDB id, batch
                      POST /tmdb/{movie|show} (200 ids = 1 request), cached in title_rating, fetched in the background
                      within MDBLIST_DAILY_LIMIT requests; GET /api/v1/ratings?titles=MOVIE:603,…
+service/notify       push notifications: services publish a Notice event (or DownloadFinishedEvent); per-user
+                     settings + random ntfy topic (notify_settings), queued in notify_pending, sent each minute
+                     (batched, quiet hours) by NotificationService.flush
 service/calendar     Calendar tab: TVmaze episodes (lookup by IMDb/TVDB id from TMDB external_ids, cached 6 h,
                      warmed every 6 h) for monitored + watchlisted shows, TMDB release_dates for watchlisted films
 service/lists        MDBList lists followed per user (followed_list): a For you row each (GET /api/v1/lists/rows,
                      items kept 6 h), daily ListScheduler adds titles new on "auto" lists to the watchlist
-persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V13)
+persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V14)
 ```
 
 - Users: Authelia sets the `Remote-User` header. Per-user data (the watchlist) is keyed on it, with "default" when the header is missing.

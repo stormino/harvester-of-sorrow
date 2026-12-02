@@ -32,6 +32,11 @@ hos:
     api-key: ${JELLYFIN_API_KEY:}
     users: ${JELLYFIN_USERS:}
 
+  # Push notifications through ntfy (each user turns them on in Settings)
+  notifications:
+    ntfy-url: ${NTFY_URL:https://ntfy.sh}
+    public-url: ${PUBLIC_URL:}
+
   # Rotten Tomatoes scores on cards, from MDBList (cached per title)
   ratings:
     api-key: ${MDBLIST_API_KEY:}

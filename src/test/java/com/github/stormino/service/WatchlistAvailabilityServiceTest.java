@@ -27,6 +27,8 @@ import static org.mockito.Mockito.when;
 
 class WatchlistAvailabilityServiceTest {
 
+    final java.util.List<Object> notices = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     WatchlistItemRepository repository = mock(WatchlistItemRepository.class);
     WatchlistService watchlist = mock(WatchlistService.class);
     MediaSourceProvider vixsrc = mock(MediaSourceProvider.class);
@@ -62,7 +64,7 @@ class WatchlistAvailabilityServiceTest {
         when(xdcc.search(anyString())).thenReturn(new XdccSearch.Result(List.of(), List.of()));
         when(grouping.group(any(), anyString())).thenReturn(List.of());
         when(watchlist.names(any())).thenReturn(List.of("Se domani non torno"));
-        service = new WatchlistAvailabilityService(repository, watchlist, registry, provider(xdcc), provider(grouping));
+        service = new WatchlistAvailabilityService(repository, watchlist, registry, provider(xdcc), provider(grouping), notices::add);
     }
 
     @SuppressWarnings("unchecked")

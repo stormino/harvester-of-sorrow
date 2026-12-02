@@ -46,6 +46,8 @@ import static org.mockito.Mockito.when;
 /** Episodes downloaded without Italian are downloaded again once the source has it, and replace the old file. */
 class DubUpgradeServiceTest {
 
+    final java.util.List<Object> notices = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     static final MediaInfo ENGLISH = new MediaInfo(List.of(new MediaInfo.Track("en", "English", false)), List.of(), List.of(720));
     static final MediaInfo ITALIAN = new MediaInfo(List.of(new MediaInfo.Track("it", "Italian", false),
             new MediaInfo.Track("en", "English", false)), List.of(), List.of(720));
@@ -77,7 +79,7 @@ class DubUpgradeServiceTest {
         JdbcClient jdbc = JdbcClient.create(ds);
         jdbc.sql(Files.readString(Path.of("src/main/resources/db/migration/V13__dub_watch.sql"))).update();
         service = new DubUpgradeService(jdbc, queue, properties, f -> Optional.ofNullable(audio.get(f)),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), id -> "Phony", notices::add);
         when(provider.supportedLanguages()).thenReturn(Set.of("it", "en"));
         when(provider.mediaInfo(any(), eq(1), any(Integer.class))).thenReturn(Optional.of(ENGLISH));
         when(queue.enqueueEpisode(any(), anyList(), anyString())).thenAnswer(inv -> {
@@ -119,6 +121,8 @@ class DubUpgradeServiceTest {
         task.setStatus(DownloadStatus.COMPLETED);
         service.onFinished(new DownloadFinishedEvent(task.getId(), DownloadStatus.COMPLETED, fresh.toString()));
         assertFalse(Files.exists(old), "the .mp4 goes");
+        assertEquals("Phony S01E01 now has Italian audio",
+                ((com.github.stormino.service.notify.Notice) notices.getFirst()).title());
         assertTrue(Files.exists(fresh));
         assertTrue(service.waiting("phony").isEmpty());
     }

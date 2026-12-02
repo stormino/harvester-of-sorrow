@@ -891,6 +891,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current user's notification settings
+         * @description The first time, a random ntfy topic is made for the user (notifications start off).
+         */
+        get: operations["notificationSettings"];
+        /** Turn notifications on or off, pick what to hear about, set quiet hours */
+        put: operations["updateNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/topic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a new ntfy topic (the old one stops receiving) */
+        post: operations["newNotificationTopic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test notification now */
+        post: operations["testNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1851,6 +1906,26 @@ export interface components {
             onWatchlist: boolean;
             /** @description The episode is already in the library */
             inLibrary: boolean;
+        };
+        NotificationSettingsRequest: {
+            enabled?: boolean;
+            events?: ("DOWNLOADED" | "FAILED" | "AVAILABLE" | "DUB" | "LISTS")[];
+            quietFrom?: string;
+            quietTo?: string;
+        };
+        NotificationSettings: {
+            enabled: boolean;
+            /** @description The ntfy topic to subscribe to */
+            topic: string;
+            /** @description The ntfy server */
+            server: string;
+            /** @description Opens the topic in a browser (or the app) */
+            subscribeUrl: string;
+            events: ("DOWNLOADED" | "FAILED" | "AVAILABLE" | "DUB" | "LISTS")[];
+            /** @description Quiet hours start, "23:00" */
+            quietFrom?: string;
+            /** @description Quiet hours end, "08:00" */
+            quietTo?: string;
         };
     };
     responses: never;
@@ -3141,6 +3216,88 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Calendar"];
                 };
+            };
+        };
+    };
+    notificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
+    updateNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
+    newNotificationTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
+    testNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

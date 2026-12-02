@@ -23,6 +23,7 @@ public class AppProperties {
     private Suggestions suggestions = new Suggestions();
     private Jellyfin jellyfin = new Jellyfin();
     private Ratings ratings = new Ratings();
+    private Notifications notifications = new Notifications();
     private Link link = new Link();
 
     @Data
@@ -264,5 +265,14 @@ public class AppProperties {
             @Min(1)
             private int databaseRefreshHours = 24;
         }
+    }
+
+    @Data
+    public static class Notifications {
+        /** The ntfy server notifications go to (each user gets a random topic on it). */
+        @NotBlank
+        private String ntfyUrl = "https://ntfy.sh";
+        /** Where users open HoS (e.g. https://download.example.org): tapping a notification goes there. Empty: no link. */
+        private String publicUrl = "";
     }
 }

@@ -66,6 +66,10 @@
         {
             "name": "Calendar",
             "description": "Upcoming episodes and film releases"
+        },
+        {
+            "name": "Notifications",
+            "description": "Push notifications through ntfy, per user"
         }
     ],
     "paths": {
@@ -1792,6 +1796,92 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/api/v1/notifications": {
+            "get": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "The current user's notification settings",
+                "description": "The first time, a random ntfy topic is made for the user (notifications start off).",
+                "operationId": "notificationSettings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificationSettings"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Turn notifications on or off, pick what to hear about, set quiet hours",
+                "operationId": "updateNotificationSettings",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NotificationSettingsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificationSettings"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/notifications/topic": {
+            "post": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Get a new ntfy topic (the old one stops receiving)",
+                "operationId": "newNotificationTopic",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotificationSettings"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/notifications/test": {
+            "post": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Send a test notification now",
+                "operationId": "testNotification",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
                     }
                 }
             }
@@ -4198,6 +4288,81 @@
                     "title",
                     "titleKey",
                     "tmdbId"
+                ]
+            },
+            "NotificationSettingsRequest": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "DOWNLOADED",
+                                "FAILED",
+                                "AVAILABLE",
+                                "DUB",
+                                "LISTS"
+                            ]
+                        }
+                    },
+                    "quietFrom": {
+                        "type": "string"
+                    },
+                    "quietTo": {
+                        "type": "string"
+                    }
+                }
+            },
+            "NotificationSettings": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "topic": {
+                        "type": "string",
+                        "description": "The ntfy topic to subscribe to"
+                    },
+                    "server": {
+                        "type": "string",
+                        "description": "The ntfy server"
+                    },
+                    "subscribeUrl": {
+                        "type": "string",
+                        "description": "Opens the topic in a browser (or the app)"
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "DOWNLOADED",
+                                "FAILED",
+                                "AVAILABLE",
+                                "DUB",
+                                "LISTS"
+                            ]
+                        }
+                    },
+                    "quietFrom": {
+                        "type": "string",
+                        "description": "Quiet hours start, \"23:00\""
+                    },
+                    "quietTo": {
+                        "type": "string",
+                        "description": "Quiet hours end, \"08:00\""
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "events",
+                    "server",
+                    "subscribeUrl",
+                    "topic"
                 ]
             }
         }
