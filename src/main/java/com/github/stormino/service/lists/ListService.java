@@ -75,6 +75,7 @@ public class ListService {
     private final BiConsumer<String, WatchlistRequest> addToWatchlist;
     private final BiPredicate<ContentType, Integer> onVixSrc;
     private final Clock clock;
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final Map<Integer, Kept> items = new ConcurrentHashMap<>();
 
     private record Kept(List<ListEntry> entries, Instant at) {
@@ -82,18 +83,20 @@ public class ListService {
 
     @Autowired
     public ListService(JdbcClient jdbc, ObjectMapper json, AppProperties properties, SuggestionService suggestions,
-                       WatchlistService watchlist, VixSrcAvailabilityService vixsrc) {
+                       WatchlistService watchlist, VixSrcAvailabilityService vixsrc,
+                       org.springframework.context.ApplicationEventPublisher events) {
         this(new MdbListLists(new OkHttpClient.Builder().callTimeout(Duration.ofSeconds(20)).build(), json,
                         HttpUrl.get("https://api.mdblist.com/"), properties.getRatings().getApiKey()),
                 new ListStore(jdbc, json), properties.getRatings().isConfigured(), suggestions::hidden,
                 user -> watchlist.list(user).stream().map(WatchlistItemDto::titleKey).collect(Collectors.toSet()),
                 watchlist::add,
-                (type, id) -> vixsrc.catalogue(type == ContentType.TV).contains(id), Clock.systemDefaultZone());
+                (type, id) -> vixsrc.catalogue(type == ContentType.TV).contains(id), Clock.systemDefaultZone(), events);
     }
 
     ListService(MdbListLists mdblist, ListStore store, boolean available, Function<String, Set<String>> hidden,
                 Function<String, Set<String>> watchlist, BiConsumer<String, WatchlistRequest> addToWatchlist,
-                BiPredicate<ContentType, Integer> onVixSrc, Clock clock) {
+                BiPredicate<ContentType, Integer> onVixSrc, Clock clock,
+                org.springframework.context.ApplicationEventPublisher events) {
         this.mdblist = mdblist;
         this.store = store;
         this.available = available;
@@ -102,6 +105,7 @@ public class ListService {
         this.addToWatchlist = addToWatchlist;
         this.onVixSrc = onVixSrc;
         this.clock = clock;
+        this.events = events;
     }
 
     public View view(String user) {
@@ -220,6 +224,12 @@ public class ListService {
                 added++;
             }
             if (!fresh.isEmpty()) {
+                events.publishEvent(new com.github.stormino.service.notify.Notice(user,
+                        com.github.stormino.service.notify.Notice.Kind.LISTS,
+                        fresh.size() == 1 ? fresh.getFirst().title() + " added to your watchlist"
+                                : fresh.size() + " titles added to your watchlist",
+                        "New on " + f.list().name() + ": " + fresh.stream().map(ListEntry::title).collect(Collectors.joining(", ")),
+                        fresh.size() == 1 ? fresh.getFirst().posterUrl() : null, "/watchlist"));
                 log.info("Lists of '{}': {} new from '{}' added to the watchlist: {}", user, fresh.size(),
                         f.list().name(), fresh.stream().map(ListEntry::title).toList());
             }

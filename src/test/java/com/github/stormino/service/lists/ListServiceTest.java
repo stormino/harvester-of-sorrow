@@ -41,6 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ListServiceTest {
 
+    final java.util.List<Object> notices = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     MockWebServer server;
     final ObjectMapper json = new ObjectMapper();
     final List<String> calls = new CopyOnWriteArrayList<>();
@@ -104,7 +106,7 @@ class ListServiceTest {
 
     ListService service(boolean available) {
         return new ListService(new MdbListLists(new OkHttpClient(), json, server.url("/"), "key"), new ListStore(jdbc, json),
-                available, u -> hidden, u -> watchlist, (u, req) -> added.add(req), (t, id) -> id == 1, clock);
+                available, u -> hidden, u -> watchlist, (u, req) -> added.add(req), (t, id) -> id == 1, clock, notices::add);
     }
 
     @Test
@@ -159,6 +161,10 @@ class ListServiceTest {
         assertEquals(Boolean.FALSE, r.available(), "waiting until the daily check finds a source");
         assertEquals("https://www.themoviedb.org/tv/5", r.externalUrl());
         assertEquals(0, s.check("ann"), "once");
+        com.github.stormino.service.notify.Notice n = (com.github.stormino.service.notify.Notice) notices.getFirst();
+        assertEquals("ann", n.user());
+        assertEquals("Show 5 added to your watchlist", n.title());
+        assertEquals("New on Latest TV Shows: Show 5", n.body());
         assertTrue(calls.stream().filter(c -> c.endsWith("/items?sort=added")).count() >= 3, "newest first");
     }
 

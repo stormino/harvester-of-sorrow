@@ -55,6 +55,8 @@ public class DubUpgradeService {
     private final AppProperties properties;
     private final Function<Path, Optional<List<String>>> probe;
     private final Clock clock;
+    private final Function<String, String> showTitle;
+    private final org.springframework.context.ApplicationEventPublisher events;
     /** Probed files, by path: their size and date, and what ffprobe said. */
     private final Map<Path, Probed> probed = new ConcurrentHashMap<>();
 
@@ -62,17 +64,23 @@ public class DubUpgradeService {
     }
 
     @Autowired
-    public DubUpgradeService(JdbcClient jdbc, DownloadQueueService queue, AppProperties properties, AudioProbe probe) {
-        this(jdbc, queue, properties, probe::languages, Clock.systemDefaultZone());
+    public DubUpgradeService(JdbcClient jdbc, DownloadQueueService queue, AppProperties properties, AudioProbe probe,
+                             com.github.stormino.persistence.MonitoredShowRepository shows,
+                             org.springframework.context.ApplicationEventPublisher events) {
+        this(jdbc, queue, properties, probe::languages, Clock.systemDefaultZone(),
+                id -> shows.findById(id).map(com.github.stormino.persistence.MonitoredShowRecord::getTitle).orElse("A show"), events);
     }
 
     DubUpgradeService(JdbcClient jdbc, DownloadQueueService queue, AppProperties properties,
-                      Function<Path, Optional<List<String>>> probe, Clock clock) {
+                      Function<Path, Optional<List<String>>> probe, Clock clock, Function<String, String> showTitle,
+                      org.springframework.context.ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.queue = queue;
         this.properties = properties;
         this.probe = probe;
         this.clock = clock;
+        this.showTitle = showTitle;
+        this.events = events;
     }
 
     /**
@@ -207,6 +215,9 @@ public class DubUpgradeService {
         deleteIfOther(old, fresh);
         forget(w);
         log.info("Replaced {} with {}, now with '{}' audio", old.getFileName(), fresh.getFileName(), w.language());
+        events.publishEvent(new com.github.stormino.service.notify.Notice(null, com.github.stormino.service.notify.Notice.Kind.DUB,
+                showTitle.apply(w.showId()) + " " + w.label() + " now has " + LanguageCodes.displayName(w.language()) + " audio",
+                "The dubbed version replaced the one you had.", null, "/library"));
     }
 
     /** The old file goes when the new one has another name (.mp4 then, .mkv now); the same name was overwritten. */
