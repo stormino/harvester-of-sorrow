@@ -93,8 +93,10 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
 }
 
 /** Poster, names, scores, plot, and the trailer and watchlist buttons: the top of a title's panel. */
-export function TitleHeader({ group, extraActions, availabilityKnown = true }: {
+export function TitleHeader({ group, extraActions, availabilityKnown = true, overview = true }: {
   group: TitleGroup; extraActions?: ReactNode; availabilityKnown?: boolean;
+  /** False when the panel shows the full plot further down. */
+  overview?: boolean;
 }) {
   const watchlist = useWatchlist();
   const ratings = useRatings([group.key]);
@@ -125,7 +127,7 @@ export function TitleHeader({ group, extraActions, availabilityKnown = true }: {
           )}
         </div>
         <SiteScores rating={ratings[group.key]} />
-        {group.overview && <p className={s.overview}>{group.overview}</p>}
+        {overview && group.overview && <p className={s.overview}>{group.overview}</p>}
         <div className={s.headActions}>
           <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
           <SaveButton labelled saved={!!saved} title={group.title}

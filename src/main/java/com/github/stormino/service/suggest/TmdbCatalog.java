@@ -66,6 +66,101 @@ public class TmdbCatalog {
                 .map(n -> parseDetails(type, n)));
     }
 
+    static final String PROFILE_BASE = "https://image.tmdb.org/t/p/w185";
+    private static final int CAST = 15;
+    private static final java.util.Set<String> WRITING_JOBS = java.util.Set.of("Screenplay", "Writer", "Story", "Novel", "Author");
+
+    /** Plot, facts and people for a title's panel. */
+    public Optional<com.github.stormino.service.about.TitleAbout> about(ContentType type, int tmdbId) {
+        boolean tv = type == ContentType.TV;
+        return cached("about:" + type + ":" + tmdbId, () -> get((tv ? "tv/" : "movie/") + tmdbId,
+                Map.of("append_to_response", tv ? "aggregate_credits" : "credits"))
+                .map(n -> parseAbout(tv, n)));
+    }
+
+    static com.github.stormino.service.about.TitleAbout parseAbout(boolean tv, JsonNode n) {
+        List<String> genres = names(n.path("genres"));
+        Integer runtime = tv
+                ? (n.path("episode_run_time").isEmpty() ? null : positive(n.path("episode_run_time").get(0).asInt(0)))
+                : positive(n.path("runtime").asInt(0));
+        List<String> countries = names(n.path("production_countries"));
+        if (countries.isEmpty()) {
+            for (JsonNode c : n.path("origin_country")) {
+                countries.add(c.asString(""));
+            }
+        }
+        String lang = n.path("original_language").asString("");
+        String language = null;
+        for (JsonNode l : n.path("spoken_languages")) {
+            if (l.path("iso_639_1").asString("").equals(lang)) {
+                language = text(l.path("english_name"));
+            }
+        }
+        JsonNode credits = n.path(tv ? "aggregate_credits" : "credits");
+        List<String> directors = new ArrayList<>();
+        List<String> writers = new ArrayList<>();
+        if (tv) {
+            directors.addAll(names(n.path("created_by")));
+        }
+        for (JsonNode c : credits.path("crew")) {
+            String name = text(c.path("name"));
+            if (name == null) {
+                continue;
+            }
+            if (!tv && "Director".equals(c.path("job").asString("")) && !directors.contains(name)) {
+                directors.add(name);
+            }
+            boolean writes = tv
+                    ? c.path("jobs").valueStream().anyMatch(j -> WRITING_JOBS.contains(j.path("job").asString("")))
+                    : WRITING_JOBS.contains(c.path("job").asString(""));
+            if (writes && !writers.contains(name) && !directors.contains(name) && writers.size() < 4) {
+                writers.add(name);
+            }
+        }
+        List<com.github.stormino.service.about.TitleAbout.CastMember> cast = new ArrayList<>();
+        for (JsonNode c : credits.path("cast")) {
+            if (cast.size() >= CAST) {
+                break;
+            }
+            String character = tv
+                    ? c.path("roles").valueStream().map(r -> text(r.path("character"))).filter(java.util.Objects::nonNull)
+                            .findFirst().orElse(null)
+                    : text(c.path("character"));
+            String photo = text(c.path("profile_path"));
+            cast.add(new com.github.stormino.service.about.TitleAbout.CastMember(c.path("name").asString(""),
+                    character, photo == null ? null : PROFILE_BASE + photo,
+                    tv ? positive(c.path("total_episode_count").asInt(0)) : null));
+        }
+        return new com.github.stormino.service.about.TitleAbout(
+                text(n.path("tagline")), text(n.path("overview")), genres, runtime,
+                text(n.path(tv ? "first_air_date" : "release_date")), tv ? text(n.path("last_air_date")) : null,
+                text(n.path("status")),
+                tv ? positive(n.path("number_of_seasons").asInt(0)) : null,
+                tv ? positive(n.path("number_of_episodes").asInt(0)) : null,
+                tv ? names(n.path("networks")) : List.of(), countries,
+                text(n.path(tv ? "original_name" : "original_title")), language, directors, writers, cast);
+    }
+
+    private static List<String> names(JsonNode array) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode x : array) {
+            String name = text(x.path("name"));
+            if (name != null && !out.contains(name)) {
+                out.add(name);
+            }
+        }
+        return out;
+    }
+
+    private static String text(JsonNode n) {
+        String s = n.isMissingNode() || n.isNull() ? "" : n.asString("").strip();
+        return s.isEmpty() ? null : s;
+    }
+
+    private static Integer positive(int v) {
+        return v > 0 ? v : null;
+    }
+
     /**
      * A show's ids elsewhere and its next and last episodes (TMDB knows only their dates).
      *

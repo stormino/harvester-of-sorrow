@@ -10,6 +10,9 @@ HoS, a minor version adds features, a patch version only fixes things.
 - Watchlist: a saved title's panel no longer searches every source to show download options. It says where the
   title is (e.g. "Available on VixSrc · RaiPlay"), and **Search to download** opens the search page on it. The
   card's button, now **Find it**, goes straight there.
+- The watchlist panel also tells you more about the title, as TMDB does: tagline, the full plot, release date
+  and runtime (or years, seasons and episodes), genres, director or creators, writers, network, countries,
+  original title and language, and the main cast with photos and characters.
 - The watchlist bookmark turns on the moment you tap it, instead of after the server answers.
 
 ### Fixed

@@ -137,4 +137,48 @@ class TmdbCatalogTest {
         assertTrue(new TmdbCatalog(new OkHttpClient(), new ObjectMapper(), server.url("/3/").toString(), "")
                 .details(ContentType.MOVIE, 603).isEmpty());
     }
+
+    @Test
+    void aboutAFilmHasPlotFactsAndPeople() {
+        var a = TmdbCatalog.parseAbout(false, new ObjectMapper().readTree("""
+                {"title": "The Matrix", "original_title": "The Matrix", "tagline": "Welcome to the Real World.",
+                 "overview": "A hacker learns the truth.", "runtime": 136, "release_date": "1999-03-31", "status": "Released",
+                 "original_language": "en", "spoken_languages": [{"iso_639_1": "en", "english_name": "English"}],
+                 "genres": [{"name": "Action"}, {"name": "Science Fiction"}], "production_countries": [{"name": "United States of America"}],
+                 "credits": {"cast": [{"name": "Keanu Reeves", "character": "Neo", "profile_path": "/k.jpg"},
+                                      {"name": "Carrie-Anne Moss", "character": ""}],
+                             "crew": [{"name": "Lana Wachowski", "job": "Director"}, {"name": "Lilly Wachowski", "job": "Director"},
+                                      {"name": "Lana Wachowski", "job": "Writer"}, {"name": "Someone", "job": "Writer"},
+                                      {"name": "Grip Person", "job": "Grip"}]}}"""));
+        assertEquals("Welcome to the Real World.", a.tagline());
+        assertEquals(136, a.runtime());
+        assertEquals("1999-03-31", a.releaseDate());
+        assertEquals(List.of("Action", "Science Fiction"), a.genres());
+        assertEquals(List.of("Lana Wachowski", "Lilly Wachowski"), a.directors());
+        assertEquals(List.of("Someone"), a.writers()); // the directors are not listed again
+        assertEquals("English", a.originalLanguage());
+        assertEquals("Neo", a.cast().get(0).character());
+        assertEquals("https://image.tmdb.org/t/p/w185/k.jpg", a.cast().get(0).photoUrl());
+        assertNull(a.cast().get(1).character());
+        assertNull(a.seasons());
+    }
+
+    @Test
+    void aboutAShowHasCreatorsSeasonsAndEpisodeCounts() {
+        var a = TmdbCatalog.parseAbout(true, new ObjectMapper().readTree("""
+                {"name": "Slow Horses", "first_air_date": "2022-04-01", "last_air_date": "2025-10-01", "status": "Returning Series",
+                 "episode_run_time": [], "number_of_seasons": 5, "number_of_episodes": 30, "origin_country": ["GB"],
+                 "networks": [{"name": "Apple TV+"}], "created_by": [{"name": "Will Smith"}],
+                 "aggregate_credits": {"cast": [{"name": "Gary Oldman", "roles": [{"character": "Jackson Lamb"}], "total_episode_count": 30}],
+                                       "crew": [{"name": "Mick Herron", "jobs": [{"job": "Novel"}]}]}}"""));
+        assertEquals(List.of("Will Smith"), a.directors());
+        assertEquals(List.of("Mick Herron"), a.writers());
+        assertEquals(5, a.seasons());
+        assertEquals(30, a.episodes());
+        assertEquals(List.of("Apple TV+"), a.networks());
+        assertEquals(List.of("GB"), a.countries());
+        assertNull(a.runtime());
+        assertEquals("Jackson Lamb", a.cast().get(0).character());
+        assertEquals(30, a.cast().get(0).episodes());
+    }
 }

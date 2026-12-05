@@ -51,6 +51,8 @@ service/notify       push notifications: services publish a Notice event (or Dow
                      (batched, quiet hours) by NotificationService.flush
 service/calendar     Calendar tab: TVmaze episodes (lookup by IMDb/TVDB id from TMDB external_ids, cached 6 h,
                      warmed every 6 h) for monitored + watchlisted shows, TMDB release_dates for watchlisted films
+service/about        a title's plot, facts and cast from TMDB for the panels (GET /api/v1/content/about, via
+                     TmdbCatalog.about, cached)
 service/lists        MDBList lists followed per user (followed_list): a For you row each (GET /api/v1/lists/rows,
                      items kept 6 h), daily ListScheduler adds titles new on "auto" lists to the watchlist
 persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V14)

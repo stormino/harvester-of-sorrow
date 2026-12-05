@@ -21,6 +21,8 @@ import com.github.stormino.model.source.RaiPlayMetadata;
 import com.github.stormino.model.source.SourceMetadata;
 import com.github.stormino.model.source.VixSrcMetadata;
 import com.github.stormino.service.TmdbMetadataService;
+import com.github.stormino.service.about.TitleAbout;
+import com.github.stormino.service.about.TitleAboutService;
 import com.github.stormino.service.source.EpisodeRef;
 import com.github.stormino.service.source.MediaSourceProvider;
 import com.github.stormino.service.source.MediaSourceRegistry;
@@ -65,6 +67,7 @@ public class ContentController {
     private final SourceRefCodec sourceRefCodec;
     private final AppProperties properties;
     private final TmdbMetadataService tmdbService;
+    private final TitleAboutService about;
 
     @Operation(summary = "Search movies and TV shows",
             description = "Searches every enabled source in parallel. VixSrc results are filtered by real availability.")
@@ -187,6 +190,20 @@ public class ContentController {
                         properties.getDownload().getDefaultLanguage())
                 .map(t -> new TrailerDto(t[0], t[1]))
                 .orElse(new TrailerDto(null, null));
+    }
+
+    @Operation(summary = "What TMDB says about a title",
+            description = "The full plot, tagline, genres, length, dates, seasons, countries, directors (or creators), "
+                    + "writers and main cast. Cached for a few days. 404 when TMDB doesn't know the title.")
+    @GetMapping("/content/about")
+    public TitleAbout about(
+            @Parameter(required = true) @RequestParam DownloadTask.ContentType contentType,
+            @Parameter(required = true, example = "976893") @RequestParam int tmdbId) {
+        if (!about.available()) {
+            throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "TMDB_API_KEY is not set");
+        }
+        return about.about(contentType, tmdbId)
+                .orElseThrow(() -> ApiException.notFound("Title", contentType + ":" + tmdbId));
     }
 
     private static MediaInfoDto.TrackDto toTrackDto(MediaInfo.Track t) {

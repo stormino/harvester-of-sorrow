@@ -10,6 +10,7 @@ import { useWatchlist } from '../lib/useWatchlist';
 import { notYetLabel } from '../lib/titles';
 import { groupFromItem, searchHref, sortWatchlist, whereAvailable } from '../lib/watchlist';
 import { SaveButton, TrailerLink } from './TitleActions';
+import { TitleAbout } from './TitleAbout';
 import { TitleHeader } from './TitlePanel';
 import base from './Screen.module.css';
 import s from './WatchlistScreen.module.css';
@@ -158,8 +159,8 @@ function Card({ item, onOpen, onFind, onRemove }: {
 }
 
 /**
- * A saved title: its details and where it can be downloaded from, as far as HoS knows. Downloading happens on
- * the search page, which looks the title up for real.
+ * A saved title: where it can be downloaded from, as far as HoS knows, then plot, facts and cast from TMDB.
+ * Downloading happens on the search page, which looks the title up for real.
  */
 function WatchlistPanel({ item, onClose, onFind }: { item: WatchlistItem; onClose: () => void; onFind: () => void }) {
   const group = useMemo(() => groupFromItem(item), [item]);
@@ -169,7 +170,7 @@ function WatchlistPanel({ item, onClose, onFind }: { item: WatchlistItem; onClos
   );
   return (
     <Dialog open title={item.title} onClose={onClose} width={620} variant="drawer" testId="title-panel"
-      header={<TitleHeader group={group} />}>
+      header={<TitleHeader group={group} overview={false} />}>
       {item.checking ? (
         <div className={s.where} data-testid="where">
           <span className={s.whereLabel}>Looking for it on VixSrc, RaiPlay and XDCC…</span>
@@ -193,6 +194,7 @@ function WatchlistPanel({ item, onClose, onFind }: { item: WatchlistItem; onClos
           {findButton('Search to download', 'primary')}
         </div>
       )}
+      <TitleAbout contentType={item.contentType} tmdbId={item.tmdbId} title={item.title} overview={item.overview} />
     </Dialog>
   );
 }
