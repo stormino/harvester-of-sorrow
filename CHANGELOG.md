@@ -4,7 +4,10 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## 9.2.0 — unreleased
+## 9.2.0 — 2026-12-05
+
+Every title you open to decide about (For you, Calendar, Watchlist) now opens the same panel, straight away:
+where it is, what it's about, who's in it, and a button to the search page to download it.
 
 ### Changed
 - **For you** and the **Calendar** open the same panel as the watchlist: where the title is (VixSrc, or what
