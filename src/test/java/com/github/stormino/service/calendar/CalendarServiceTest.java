@@ -117,7 +117,7 @@ class CalendarServiceTest {
 
     static WatchlistItemDto item(ContentType type, int id, String title) {
         return new WatchlistItemDto("w" + id, type + ":" + id, type, id, title, null, null, null, null, null, List.of(),
-                LocalDateTime.now(), null, List.of(), false, null, null, List.of(), null, false);
+                LocalDateTime.now(), null, List.of(), false, null, null, List.of(), null, false, false);
     }
 
     @AfterEach

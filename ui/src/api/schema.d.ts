@@ -1607,7 +1607,7 @@ export interface components {
             releaseDate?: string;
             /** @description Other names of the title (original, Italian) the daily check looks it up by */
             names?: string[];
-            /** @description Whether a source serves the title now. False saves it as waiting: HoS checks every day and flags it when it can be downloaded. Missing means true. */
+            /** @description Whether a source serves the title now. False saves it as waiting: HoS checks every day and flags it when it can be downloaded. Missing means true when streams are given, otherwise unknown: saved as waiting and looked up straight away in the background. */
             available?: boolean;
         };
         /** @description A title saved for later */
@@ -1656,6 +1656,8 @@ export interface components {
             availableQuery?: string;
             /** @description Became available and the user has not opened it since */
             newlyAvailable: boolean;
+            /** @description Just saved without knowing where it is: HoS is looking it up now */
+            checking: boolean;
         };
         /** @description A title's trailer */
         TrailerDto: {

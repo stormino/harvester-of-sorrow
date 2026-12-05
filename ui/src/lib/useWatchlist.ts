@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import type { WatchlistItem, WatchlistRequest } from '../api/types';
 import { useToast } from '../components/Toast';
 import type { TitleGroup } from './titles';
-import { requestFromGroup, requestFromItem } from './watchlist';
+import { isPending, placeholderItem, requestFromGroup, requestFromItem } from './watchlist';
 
 export const WATCHLIST_KEY = ['watchlist'] as const;
 
@@ -12,21 +12,29 @@ export const WATCHLIST_KEY = ['watchlist'] as const;
 export function useWatchlist() {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const list = useQuery({ queryKey: WATCHLIST_KEY, queryFn: api.watchlist, staleTime: 60_000 });
+  const list = useQuery({
+    queryKey: WATCHLIST_KEY, queryFn: api.watchlist, staleTime: 60_000,
+    // A title saved without knowing where it is gets looked up by the server: follow it until done
+    refetchInterval: (q) => (q.state.data?.some((i) => i.checking) ? 4000 : false),
+  });
   const byKey = useMemo(() => new Map((list.data ?? []).map((i) => [i.titleKey, i])), [list.data]);
 
   const setList = (f: (xs: WatchlistItem[]) => WatchlistItem[]) =>
     qc.setQueryData<WatchlistItem[]>(WATCHLIST_KEY, (xs) => f(xs ?? []));
 
   const add = async (req: WatchlistRequest, announce: boolean) => {
+    // The bookmark turns on now; the server's copy replaces the placeholder when it is back
+    const placeholder = placeholderItem(req);
+    setList((xs) => [placeholder, ...xs.filter((x) => x.titleKey !== req.titleKey)]);
     try {
       const item = await api.addToWatchlist(req);
-      setList((xs) => [item, ...xs.filter((x) => x.id !== item.id)]);
+      setList((xs) => [item, ...xs.filter((x) => x.id !== item.id && x.id !== placeholder.id)]);
       if (announce) {
         toast(`${item.title} saved to your watchlist`, 'success',
           { action: { label: 'Undo', onClick: () => void remove(item, false) } });
       }
     } catch (e) {
+      setList((xs) => xs.filter((x) => x.id !== placeholder.id));
       toast(`Could not save ${req.title}: ${(e as Error).message}`, 'error');
     }
   };
@@ -52,10 +60,14 @@ export function useWatchlist() {
     isLoading: list.isLoading,
     error: list.error as Error | null,
     saved: (key: string) => byKey.get(key),
-    /** Saves a search result, or removes it when it is already saved. */
-    toggle: (g: TitleGroup) => {
+    /**
+     * Saves a search result, or removes it when it is already saved. {@code known}: false when the group may not
+     * list every source (a For you title); the server then looks it up.
+     */
+    toggle: async (g: TitleGroup, known = true) => {
       const existing = byKey.get(g.key);
-      return existing ? remove(existing, true) : add(requestFromGroup(g), true);
+      if (existing && isPending(existing)) return; // still being saved
+      return existing ? remove(existing, true) : add(requestFromGroup(g, known), true);
     },
     remove: (item: WatchlistItem) => remove(item, true),
     /** The user opened a title that became available: its badge goes (errors ignored). */

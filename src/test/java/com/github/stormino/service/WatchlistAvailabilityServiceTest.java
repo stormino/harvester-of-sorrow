@@ -137,4 +137,37 @@ class WatchlistAvailabilityServiceTest {
         verify(repository).markAvailable(eq("w1"), any(), eq("VIXSRC"), eq("If I Don't Come Back"));
         verify(repository).markAvailable(eq("w2"), any(), eq("VIXSRC"), eq("If I Don't Come Back"));
     }
+
+    @Test
+    void justSavedAndFoundIsNotWaitingWithoutBadgeOrNotice() {
+        when(repository.findById("w1")).thenReturn(java.util.Optional.of(film));
+        when(vixsrc.checkAvailability(any(), any())).thenReturn(AvailabilityResult.builder().available(true).build());
+
+        service.checkNew("w1");
+
+        verify(repository).markFound(eq("w1"), any(), eq("VIXSRC"), eq("If I Don't Come Back"));
+        verify(repository, never()).markAvailable(anyString(), any(), anyString(), anyString());
+        assertThat(notices).isEmpty();
+    }
+
+    @Test
+    void justSavedAndFoundNowhereRecordsTheCheck() {
+        when(repository.findById("w1")).thenReturn(java.util.Optional.of(film));
+
+        service.checkNew("w1");
+
+        verify(repository).markChecked(eq("w1"), any());
+        verify(repository, never()).markFound(anyString(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void justSavedButNoLongerWaitingIsLeftAlone() {
+        film.setWaiting(0);
+        when(repository.findById("w1")).thenReturn(java.util.Optional.of(film));
+
+        service.checkNew("w1");
+
+        verify(vixsrc, never()).checkAvailability(any(), any());
+        verify(repository, never()).markChecked(anyString(), any());
+    }
 }

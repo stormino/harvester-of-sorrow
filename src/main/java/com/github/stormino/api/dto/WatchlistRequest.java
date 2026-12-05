@@ -26,6 +26,7 @@ public record WatchlistRequest(
         @Schema(description = "Other names of the title (original, Italian) the daily check looks it up by")
         List<String> names,
         @Schema(description = "Whether a source serves the title now. False saves it as waiting: HoS checks every "
-                + "day and flags it when it can be downloaded. Missing means true.")
+                + "day and flags it when it can be downloaded. Missing means true when streams are given, otherwise "
+                + "unknown: saved as waiting and looked up straight away in the background.")
         Boolean available
 ) {}

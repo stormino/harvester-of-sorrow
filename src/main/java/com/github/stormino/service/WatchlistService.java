@@ -9,6 +9,7 @@ import com.github.stormino.persistence.WatchlistItemRepository;
 import com.github.stormino.util.TitleMatch;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -29,9 +30,12 @@ public class WatchlistService {
 
     private static final TypeReference<List<SearchResultDto>> STREAMS = new TypeReference<>() {};
     private static final TypeReference<List<String>> NAMES = new TypeReference<>() {};
+    /** How long a just-saved title shows as being looked up, at most. */
+    private static final java.time.Duration CHECKING_FOR = java.time.Duration.ofMinutes(5);
 
     private final WatchlistItemRepository repository;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher events;
 
     public List<WatchlistItemDto> list(String user) {
         return repository.findByUser(user).stream().map(this::toDto).toList();
@@ -42,11 +46,15 @@ public class WatchlistService {
      * it was saved): a search can find more about a title than when it was first saved, e.g.
      * VixSrc results that arrived after the XDCC ones. A title saved while no source had it is
      * "waiting" until the daily check finds it, or until it is saved again from a search that
-     * can download it.
+     * can download it. When the request doesn't say ({@code available} missing, no streams), it is saved as
+     * waiting and looked up straight away in the background ({@link WatchlistSavedEvent}).
      */
     public WatchlistItemDto add(String user, WatchlistRequest req) {
         String streams = objectMapper.writeValueAsString(req.streams() == null ? List.of() : req.streams());
-        boolean availableNow = !Boolean.FALSE.equals(req.available());
+        boolean hasStreams = req.streams() != null && !req.streams().isEmpty();
+        // Missing "available": a search result with streams can be downloaded; without, nobody knows yet
+        boolean unknown = req.available() == null && !hasStreams;
+        boolean availableNow = Boolean.TRUE.equals(req.available()) || req.available() == null && hasStreams;
         String releaseDate = req.releaseDate() == null ? null : req.releaseDate().toString();
         Optional<WatchlistItemRecord> existing = repository.findByUserAndKey(user, req.titleKey());
         if (existing.isPresent()) {
@@ -67,7 +75,11 @@ public class WatchlistService {
                     noNames ? r.getNames() : namesJson(req.title(), req.names()),
                     // Found by the user in a search: no longer waiting (and no "now available" badge)
                     availableNow ? 0 : r.getWaiting());
-            return repository.findById(r.getId()).map(this::toDto).orElseThrow();
+            WatchlistItemDto saved = repository.findById(r.getId()).map(this::toDto).orElseThrow();
+            if (unknown && saved.checking()) {
+                events.publishEvent(new WatchlistSavedEvent(r.getId()));
+            }
+            return saved;
         }
         String id = UUID.randomUUID().toString();
         LocalDateTime now = LocalDateTime.now();
@@ -75,8 +87,12 @@ public class WatchlistService {
                 req.year(), req.overview(), req.rating(), req.posterUrl(), req.externalUrl(), streams, now,
                 releaseDate, namesJson(req.title(), req.names()), availableNow ? 0 : 1);
         log.info("Watchlist of '{}': added '{}' ({}){}", user, req.title(), req.titleKey(),
-                availableNow ? "" : ", waiting until a source has it");
-        return repository.findById(id).map(this::toDto).orElseThrow();
+                availableNow ? "" : unknown ? ", looking for it now" : ", waiting until a source has it");
+        WatchlistItemDto saved = repository.findById(id).map(this::toDto).orElseThrow();
+        if (unknown) {
+            events.publishEvent(new WatchlistSavedEvent(id)); // after reading it back: the reply says "checking"
+        }
+        return saved;
     }
 
     /** False when the user has no such entry. */
@@ -136,6 +152,9 @@ public class WatchlistService {
                 r.getExternalUrl(), streams, r.getCreatedAt(),
                 r.getReleaseDate() == null ? null : LocalDate.parse(r.getReleaseDate()),
                 names(r), r.getWaiting() == 1, r.getCheckedAt(), r.getAvailableSince(), sources, r.getAvailableQuery(),
-                r.getAvailableSince() != null && r.getSeenAt() == null);
+                r.getAvailableSince() != null && r.getSeenAt() == null,
+                // Not looked up yet, and saved recently (a check that died doesn't keep it "checking")
+                r.getWaiting() == 1 && r.getCheckedAt() == null && r.getCreatedAt() != null
+                        && r.getCreatedAt().isAfter(LocalDateTime.now().minus(CHECKING_FOR)));
     }
 }

@@ -9,7 +9,7 @@ export function asWatchlistItem(s: SuggestionItem): WatchlistItem {
     year: s.year, overview: s.overview, rating: s.rating, posterUrl: s.posterUrl,
     externalUrl: `https://www.themoviedb.org/${s.contentType === 'TV' ? 'tv' : 'movie'}/${s.tmdbId}`,
     streams: [], createdAt: '', releaseDate: s.releaseDate,
-    names: s.originalTitle ? [s.originalTitle] : [], waiting: false, availableSources: [], newlyAvailable: false,
+    names: s.originalTitle ? [s.originalTitle] : [], waiting: false, availableSources: [], newlyAvailable: false, checking: false,
   };
 }
 

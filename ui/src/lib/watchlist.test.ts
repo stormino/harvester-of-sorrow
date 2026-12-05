@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SearchResult, WatchlistItem, XdccTitle } from '../api/types';
 import { savedAgo } from '../screens/WatchlistScreen';
 import { mergeTitles } from './titles';
-import { groupFromItem, requestFromGroup, searchHref, sortWatchlist } from './watchlist';
+import { groupFromItem, isPending, placeholderItem, requestFromGroup, searchHref, sortWatchlist, whereAvailable } from './watchlist';
 
 const vixsrc: SearchResult = {
   source: 'VIXSRC', contentType: 'MOVIE', title: 'Perfect Days', year: 2023, tmdbId: 976893,
@@ -71,5 +71,26 @@ describe('watchlist', () => {
     const a = { id: 'a', newlyAvailable: false } as WatchlistItem;
     const b = { id: 'b', newlyAvailable: true } as WatchlistItem;
     expect(sortWatchlist([a, b]).map((i) => i.id)).toEqual(['b', 'a']);
+  });
+  it('says a For you title with no source found is unknown, so the server looks it up', () => {
+    const [found] = mergeTitles([vixsrc], [], '');
+    const bare = { ...found, streams: [], xdcc: [] };
+    expect(requestFromGroup(found, false).available).toBe(true);
+    expect(requestFromGroup(bare).available).toBe(false); // the search page saw every source
+    expect(requestFromGroup(bare, false).available).toBeUndefined();
+  });
+
+  it('shows a saved title straight away, before the server answers', () => {
+    const req = requestFromGroup(mergeTitles([vixsrc], [], '')[0]);
+    const p = placeholderItem(req, new Date('2026-12-05T10:00:00Z'));
+    expect(isPending(p)).toBe(true);
+    expect(p).toMatchObject({ titleKey: 'MOVIE:976893', waiting: false, createdAt: '2026-12-05T10:00:00.000Z' });
+    expect(placeholderItem({ ...req, available: undefined })).toMatchObject({ waiting: true, checking: true });
+  });
+
+  it('lists where a saved title is: the saved search results, then what the checks found', () => {
+    const item = { streams: [vixsrc], availableSources: ['VIXSRC', 'XDCC'] } as unknown as WatchlistItem;
+    expect(whereAvailable(item)).toEqual(['VIXSRC', 'XDCC']);
+    expect(whereAvailable({ ...item, streams: [], availableSources: [] })).toEqual([]);
   });
 });

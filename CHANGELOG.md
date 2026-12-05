@@ -4,6 +4,19 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 9.0.1 — unreleased
+
+### Changed
+- Watchlist: a saved title's panel no longer searches every source to show download options. It says where the
+  title is (e.g. "Available on VixSrc · RaiPlay"), and **Search to download** opens the search page on it. The
+  card's button, now **Find it**, goes straight there.
+- The watchlist bookmark turns on the moment you tap it, instead of after the server answers.
+
+### Fixed
+- Titles saved from For you were always marked "Not available yet", even when VixSrc had them, and the next
+  morning's check then announced them as newly available. HoS now looks a title up as soon as you save it from
+  For you, and only shows "Not available yet" when no source has it.
+
 ## 9.0.0 — 2026-12-02
 
 HoS now helps you decide what to watch and keeps you posted: scores from five sites, critics' picks, MDBList

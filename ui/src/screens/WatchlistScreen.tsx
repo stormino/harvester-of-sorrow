@@ -1,21 +1,22 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { RatingsProvider, useTitleRating } from '../api/ratings';
 import type { WatchlistItem } from '../api/types';
 import { Button } from '../components/Button';
-import { BookmarkIcon, DownloadIcon, RetryIcon, SearchIcon, StarIcon } from '../components/Icons';
+import { Dialog } from '../components/Dialog';
+import { BookmarkIcon, RetryIcon, SearchIcon, StarIcon } from '../components/Icons';
 import { Tomato } from '../components/Tomato';
 import { useWatchlist } from '../lib/useWatchlist';
-import { notYetLabel, type TitleGroup } from '../lib/titles';
-import { searchHref, sortWatchlist } from '../lib/watchlist';
+import { notYetLabel } from '../lib/titles';
+import { groupFromItem, searchHref, sortWatchlist, whereAvailable } from '../lib/watchlist';
 import { SaveButton, TrailerLink } from './TitleActions';
-import { LookupPanel } from './LookupPanel';
+import { TitleHeader } from './TitlePanel';
 import base from './Screen.module.css';
 import s from './WatchlistScreen.module.css';
 
 type TypeFilter = 'ALL' | 'MOVIE' | 'TV';
 
-/** Titles saved for later: decide with the plot and the trailer, then download from the title panel. */
+/** Titles saved for later: decide with the plot and the trailer, then find it on the search page to download. */
 export function WatchlistScreen() {
   const [params, setParams] = useSearchParams();
   const type: TypeFilter = params.get('type') === 'MOVIE' || params.get('type') === 'TV' ? params.get('type') as TypeFilter : 'ALL';
@@ -84,24 +85,26 @@ export function WatchlistScreen() {
         {shown.map((i) => (
           <Card key={i.id} item={i} onRemove={() => void watchlist.remove(i)}
             onOpen={() => {
-              if (i.newlyAvailable) {
-                // Just became available: the search page shows every place to get it from
-                void watchlist.markSeen(i);
-                navigate(searchHref(i));
-              } else {
-                update({ open: i.id });
-              }
+              void watchlist.markSeen(i);
+              update({ open: i.id });
+            }}
+            onFind={() => {
+              void watchlist.markSeen(i);
+              navigate(searchHref(i));
             }} />
         ))}
       </div>
 
-      {open && <WatchlistPanel key={open.id} item={open} onClose={() => update({ open: null })} />}
+      {open && <WatchlistPanel key={open.id} item={open} onClose={() => update({ open: null })}
+        onFind={() => navigate(searchHref(open))} />}
     </div>
     </RatingsProvider>
   );
 }
 
-function Card({ item, onOpen, onRemove }: { item: WatchlistItem; onOpen: () => void; onRemove: () => void }) {
+function Card({ item, onOpen, onFind, onRemove }: {
+  item: WatchlistItem; onOpen: () => void; onFind: () => void; onRemove: () => void;
+}) {
   const isTV = item.contentType === 'TV';
   const tomato = useTitleRating(item.titleKey);
   return (
@@ -143,33 +146,55 @@ function Card({ item, onOpen, onRemove }: { item: WatchlistItem; onOpen: () => v
         <div className={s.fill} />
         <div className={s.actions}>
           <TrailerLink contentType={item.contentType} tmdbId={item.tmdbId} />
-          <button type="button" className={`${s.download} ${item.waiting ? s.secondary : ''}`}
-            onClick={(e) => { e.stopPropagation(); onOpen(); }}>
-            {item.newlyAvailable
-              ? <><SearchIcon size={14} />Find it</>
-              : item.waiting ? 'Details' : <><DownloadIcon size={14} />Download…</>}
-          </button>
+          {item.waiting
+            ? <button type="button" className={`${s.download} ${s.secondary}`}
+                onClick={(e) => { e.stopPropagation(); onOpen(); }}>Details</button>
+            : <button type="button" className={s.download} onClick={(e) => { e.stopPropagation(); onFind(); }}>
+                <SearchIcon size={14} />Find it</button>}
         </div>
       </div>
     </article>
   );
 }
 
-/** The title panel for a saved title; keeps what a fresh search found that was not saved. */
-function WatchlistPanel({ item, onClose }: { item: WatchlistItem; onClose: () => void }) {
-  const watchlist = useWatchlist();
-  // Found more than was saved (e.g. saved before the VixSrc results had arrived): keep it.
-  const refreshed = useRef(false);
-  const onGroup = useCallback((group: TitleGroup) => {
-    if (refreshed.current) return;
-    const more = group.streams.length > item.streams.length
-      || (!item.overview && !!group.overview) || (item.rating == null && group.rating != null);
-    if (more) {
-      refreshed.current = true;
-      void watchlist.refresh(group);
-    }
-  }, [item, watchlist]);
-  return <LookupPanel item={item} onClose={onClose} onGroup={onGroup} />;
+/**
+ * A saved title: its details and where it can be downloaded from, as far as HoS knows. Downloading happens on
+ * the search page, which looks the title up for real.
+ */
+function WatchlistPanel({ item, onClose, onFind }: { item: WatchlistItem; onClose: () => void; onFind: () => void }) {
+  const group = useMemo(() => groupFromItem(item), [item]);
+  const where = whereAvailable(item);
+  const findButton = (label: string, variant: 'primary' | 'secondary') => (
+    <Button variant={variant} icon={<SearchIcon size={15} />} onClick={onFind} data-testid="find-it">{label}</Button>
+  );
+  return (
+    <Dialog open title={item.title} onClose={onClose} width={620} variant="drawer" testId="title-panel"
+      header={<TitleHeader group={group} />}>
+      {item.checking ? (
+        <div className={s.where} data-testid="where">
+          <span className={s.whereLabel}>Looking for it on VixSrc, RaiPlay and XDCC…</span>
+          {findButton('Search now', 'secondary')}
+        </div>
+      ) : item.waiting ? (
+        <div className={`${s.where} ${s.whereWaiting}`} data-testid="where">
+          <div>
+            <strong>{notYetLabel(item.releaseDate)}</strong>
+            <p>HoS looks for it on VixSrc, RaiPlay and XDCC every day and marks it <em>Available for download</em> as
+              soon as one has it.</p>
+          </div>
+          {findButton('Search anyway', 'secondary')}
+        </div>
+      ) : (
+        <div className={`${s.where} ${s.whereFound}`} data-testid="where">
+          <div>
+            <span className={s.whereLabel}>{where.length ? 'Available on' : 'Can be downloaded'}</span>
+            {where.length > 0 && <strong className={s.whereSources}>{where.map(sourceName).join(' · ')}</strong>}
+          </div>
+          {findButton('Search to download', 'primary')}
+        </div>
+      )}
+    </Dialog>
+  );
 }
 
 const sourceName = (x: string) => ({ VIXSRC: 'VixSrc', RAIPLAY: 'RaiPlay', XDCC: 'XDCC' } as Record<string, string>)[x] ?? x;
