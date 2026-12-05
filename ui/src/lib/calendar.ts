@@ -1,3 +1,4 @@
+import type { Where } from './where';
 import type { CalendarEntry, WatchlistItem } from '../api/types';
 
 export interface Day { date: string; label: string; past: boolean; today: boolean; entries: CalendarEntry[] }
@@ -59,4 +60,20 @@ export function asTitle(e: CalendarEntry): WatchlistItem {
     newlyAvailable: false, checking: false,
     externalUrl: `https://www.themoviedb.org/${e.contentType === 'TV' ? 'tv' : 'movie'}/${e.tmdbId}`,
   };
+}
+
+/**
+ * What a monitored show's panel says about the entry opened: is the episode here, or when does it come.
+ * Monitoring checks every night, so an aired episode that isn't here yet comes with the next check.
+ */
+export function whereMonitored(e: CalendarEntry, today = new Date()): Extract<Where, { kind: 'monitored' }> {
+  const episode = entryLine(e);
+  if (e.inLibrary) return { kind: 'monitored', episode, status: 'In your library' };
+  const day = new Date(`${e.date}T00:00:00`);
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const when = day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = airTime(e);
+  return day > start || (day.getTime() === start.getTime() && e.airsAt && new Date(e.airsAt) > today)
+    ? { kind: 'monitored', episode, status: `Airs ${when}${time ? ` at ${time}` : ''}: downloads by itself once VixSrc has it` }
+    : { kind: 'monitored', episode, status: 'Aired, not downloaded yet: the nightly check gets it once VixSrc has it' };
 }

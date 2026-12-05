@@ -4,6 +4,17 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 9.2.0 — unreleased
+
+### Changed
+- **For you** and the **Calendar** open the same panel as the watchlist: where the title is (VixSrc, or what
+  your watchlist knows), plot, facts and cast from TMDB, and a **Search to download** button. Opening a
+  suggestion no longer waits for a search of every source: the panel is ready in under a second.
+- In the Calendar, a show you monitor says whether the episode is already in your library or when it airs
+  (it downloads by itself), with **Open in Library**, which opens the Library filtered to that show.
+- On phones, the buttons at the top of a title's panel (trailer, watchlist, more/less like this…) sit below the
+  poster across the whole width, instead of one per line in a narrow column.
+
 ## 9.1.0 — 2026-12-05
 
 The watchlist panel is now about deciding what to watch: where a title is, its plot, facts and cast. Downloading

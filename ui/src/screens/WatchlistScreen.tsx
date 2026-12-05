@@ -3,15 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { RatingsProvider, useTitleRating } from '../api/ratings';
 import type { WatchlistItem } from '../api/types';
 import { Button } from '../components/Button';
-import { Dialog } from '../components/Dialog';
 import { BookmarkIcon, RetryIcon, SearchIcon, StarIcon } from '../components/Icons';
 import { Tomato } from '../components/Tomato';
 import { useWatchlist } from '../lib/useWatchlist';
 import { notYetLabel } from '../lib/titles';
-import { groupFromItem, searchHref, sortWatchlist, whereAvailable } from '../lib/watchlist';
+import { groupFromItem, searchHref, sortWatchlist } from '../lib/watchlist';
+import { sourceName, whereSaved } from '../lib/where';
 import { SaveButton, TrailerLink } from './TitleActions';
-import { TitleAbout } from './TitleAbout';
-import { TitleHeader } from './TitlePanel';
+import { InfoPanel } from './InfoPanel';
 import base from './Screen.module.css';
 import s from './WatchlistScreen.module.css';
 
@@ -96,8 +95,8 @@ export function WatchlistScreen() {
         ))}
       </div>
 
-      {open && <WatchlistPanel key={open.id} item={open} onClose={() => update({ open: null })}
-        onFind={() => navigate(searchHref(open))} />}
+      {open && <InfoPanel key={open.id} group={groupFromItem(open)} where={whereSaved(open)}
+        onClose={() => update({ open: null })} onFind={() => navigate(searchHref(open))} />}
     </div>
     </RatingsProvider>
   );
@@ -157,49 +156,6 @@ function Card({ item, onOpen, onFind, onRemove }: {
     </article>
   );
 }
-
-/**
- * A saved title: where it can be downloaded from, as far as HoS knows, then plot, facts and cast from TMDB.
- * Downloading happens on the search page, which looks the title up for real.
- */
-function WatchlistPanel({ item, onClose, onFind }: { item: WatchlistItem; onClose: () => void; onFind: () => void }) {
-  const group = useMemo(() => groupFromItem(item), [item]);
-  const where = whereAvailable(item);
-  const findButton = (label: string, variant: 'primary' | 'secondary') => (
-    <Button variant={variant} icon={<SearchIcon size={15} />} onClick={onFind} data-testid="find-it">{label}</Button>
-  );
-  return (
-    <Dialog open title={item.title} onClose={onClose} width={620} variant="drawer" testId="title-panel"
-      header={<TitleHeader group={group} overview={false} />}>
-      {item.checking ? (
-        <div className={s.where} data-testid="where">
-          <span className={s.whereLabel}>Looking for it on VixSrc, RaiPlay and XDCC…</span>
-          {findButton('Search now', 'secondary')}
-        </div>
-      ) : item.waiting ? (
-        <div className={`${s.where} ${s.whereWaiting}`} data-testid="where">
-          <div>
-            <strong>{notYetLabel(item.releaseDate)}</strong>
-            <p>HoS looks for it on VixSrc, RaiPlay and XDCC every day and marks it <em>Available for download</em> as
-              soon as one has it.</p>
-          </div>
-          {findButton('Search anyway', 'secondary')}
-        </div>
-      ) : (
-        <div className={`${s.where} ${s.whereFound}`} data-testid="where">
-          <div>
-            <span className={s.whereLabel}>{where.length ? 'Available on' : 'Can be downloaded'}</span>
-            {where.length > 0 && <strong className={s.whereSources}>{where.map(sourceName).join(' · ')}</strong>}
-          </div>
-          {findButton('Search to download', 'primary')}
-        </div>
-      )}
-      <TitleAbout contentType={item.contentType} tmdbId={item.tmdbId} title={item.title} overview={item.overview} />
-    </Dialog>
-  );
-}
-
-const sourceName = (x: string) => ({ VIXSRC: 'VixSrc', RAIPLAY: 'RaiPlay', XDCC: 'XDCC' } as Record<string, string>)[x] ?? x;
 
 /** "today", "yesterday", "3 days ago", "2 weeks ago", "5 months ago". */
 export function savedAgo(iso: string, now = new Date()): string {

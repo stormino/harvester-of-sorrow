@@ -1,0 +1,26 @@
+/* The title panel: where the title is, and the button to the search page */
+.where {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+  padding: 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+  font-size: 13px; line-height: 1.5; color: var(--text-muted);
+}
+.where > div { min-width: 0; flex: 1 1 260px; }
+.where p { margin: 4px 0 0; }
+.where strong { color: var(--text); font-size: 14px; }
+.where em { font-style: normal; font-weight: 600; color: var(--success); }
+.label { display: block; font-size: 12.5px; }
+.sources { display: block; margin-top: 2px; font-size: 16px; }
+.found { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); background: color-mix(in srgb, var(--success) 7%, var(--surface-2)); }
+.waiting { border-style: dashed; border-color: color-mix(in srgb, var(--warning) 55%, transparent); background: color-mix(in srgb, var(--warning) 8%, transparent); }
+
+.note { font-size: 12.5px; }
+/* Text, then the buttons below it (two buttons leave the text too little room beside them) */
+.stack { flex-direction: column; align-items: stretch; }
+.stack > div { flex: none; }
+.episode { color: var(--text); font-weight: 600; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 767px) {
+  .buttons { width: 100%; flex-direction: column; }
+  .where :global(button) { width: 100%; justify-content: center; min-height: 44px; }
+}

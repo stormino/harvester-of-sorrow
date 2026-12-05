@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { api } from '../api/client';
 import { keys, useLibrary, useSettings } from '../api/queries';
 import type { LibraryEntry, MonitoredShow } from '../api/types';
@@ -37,7 +38,9 @@ export function LibraryScreen() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const [filter, setFilter] = useState('');
+  // ?q= opens the library filtered to one show (the calendar's "Open in Library")
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState(() => params.get('q') ?? '');
   const [configuring, setConfiguring] = useState<LibraryEntry | null>(null);
   const [removing, setRemoving] = useState<LibraryEntry | null>(null);
   const [checking, setChecking] = useState<Set<string>>(new Set());
