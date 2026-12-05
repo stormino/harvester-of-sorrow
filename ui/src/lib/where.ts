@@ -10,6 +10,8 @@ export type Where =
   | { kind: 'waiting'; label: string }
   /** Known to be on these sources (may be empty: downloadable, source not recorded). */
   | { kind: 'found'; sources: string[] }
+  /** A monitored show (calendar): HoS downloads new episodes itself. */
+  | { kind: 'monitored'; episode: string; status: string }
   /** Not saved and not known: the search will tell. {@code label}: what is known ("Not on VixSrc", "Out 12 Dec"). */
   | { kind: 'unknown'; label?: string };
 

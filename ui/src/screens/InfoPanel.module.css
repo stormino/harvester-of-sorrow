@@ -13,6 +13,14 @@
 .found { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); background: color-mix(in srgb, var(--success) 7%, var(--surface-2)); }
 .waiting { border-style: dashed; border-color: color-mix(in srgb, var(--warning) 55%, transparent); background: color-mix(in srgb, var(--warning) 8%, transparent); }
 
+.note { font-size: 12.5px; }
+/* Text, then the buttons below it (two buttons leave the text too little room beside them) */
+.stack { flex-direction: column; align-items: stretch; }
+.stack > div { flex: none; }
+.episode { color: var(--text); font-weight: 600; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
 @media (max-width: 767px) {
+  .buttons { width: 100%; flex-direction: column; }
   .where :global(button) { width: 100%; justify-content: center; min-height: 44px; }
 }

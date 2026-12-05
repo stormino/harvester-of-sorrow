@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
-import { SearchIcon } from '../components/Icons';
+import { FolderIcon, SearchIcon } from '../components/Icons';
 import type { TitleGroup } from '../lib/titles';
 import { sourceName, type Where } from '../lib/where';
 import { TitleAbout } from './TitleAbout';
@@ -13,8 +13,10 @@ import s from './InfoPanel.module.css';
  * then plot, facts and cast from TMDB. Nothing is searched here: the button opens the search page, which
  * looks the title up for real and downloads it.
  */
-export function InfoPanel({ group, where, onFind, onClose, extraActions, availabilityKnown = true }: {
+export function InfoPanel({ group, where, onFind, onClose, onLibrary, extraActions, availabilityKnown = true }: {
   group: TitleGroup; where: Where; onFind: () => void; onClose: () => void;
+  /** A monitored show: opens it in the Library. */
+  onLibrary?: () => void;
   /** More buttons next to the trailer and watchlist ones (For you's feedback). */
   extraActions?: ReactNode;
   /** False when saving it should let the server look it up (For you, calendar). */
@@ -49,6 +51,22 @@ export function InfoPanel({ group, where, onFind, onClose, extraActions, availab
             {where.sources.length > 0 && <strong className={s.sources}>{where.sources.map(sourceName).join(' · ')}</strong>}
           </div>
           {find('Search to download', 'primary')}
+        </div>
+      )}
+      {where.kind === 'monitored' && (
+        <div className={`${s.where} ${s.found} ${s.stack}`} data-testid="where">
+          <div>
+            <strong>Monitored</strong> <span className={s.note}>· new episodes download by themselves</span>
+            <p><span className={s.episode}>{where.episode}</span>: {where.status}</p>
+          </div>
+          <div className={s.buttons}>
+            {onLibrary && (
+              <Button variant="primary" icon={<FolderIcon size={15} />} onClick={onLibrary} data-testid="open-library">
+                Open in Library
+              </Button>
+            )}
+            {find('Search', 'secondary')}
+          </div>
         </div>
       )}
       {where.kind === 'unknown' && (

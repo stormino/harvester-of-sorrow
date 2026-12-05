@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry } from '../api/types';
-import { byDay, dayLabel, entryLine, episodeCode } from './calendar';
+import { byDay, dayLabel, entryLine, episodeCode, whereMonitored } from './calendar';
 
 const today = new Date(2026, 11, 2, 10, 0);
 const ep = (date: string, extra: Partial<CalendarEntry> = {}): CalendarEntry => ({
@@ -25,5 +25,14 @@ describe('calendar', () => {
     expect(episodeCode(ep('2026-12-02'))).toBe('S02E06');
     expect(entryLine(ep('2026-12-02', { episodeName: 'Six' }))).toBe('S02E06 · Six');
     expect(entryLine(ep('2026-12-02', { kind: 'CINEMA', season: undefined, episode: undefined }))).toBe('In cinemas');
+  });
+  it('tells a monitored show\'s episode is here, coming, or late', () => {
+    const today = new Date('2026-12-05T12:00:00');
+    const ep = { kind: 'EPISODE', date: '2026-12-11', season: 2, episode: 5, episodeName: 'The Scales', monitored: true,
+      inLibrary: false } as unknown as CalendarEntry;
+    expect(whereMonitored(ep, today)).toEqual({ kind: 'monitored', episode: 'S02E05 · The Scales',
+      status: 'Airs Fri 11 Dec: downloads by itself once VixSrc has it' });
+    expect(whereMonitored({ ...ep, date: '2026-12-01' }, today).status).toMatch(/^Aired, not downloaded yet/);
+    expect(whereMonitored({ ...ep, date: '2026-12-01', inLibrary: true }, today).status).toBe('In your library');
   });
 });
