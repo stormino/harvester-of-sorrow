@@ -4,15 +4,20 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## 9.0.1 — unreleased
+## 9.1.0 — 2026-12-05
+
+The watchlist panel is now about deciding what to watch: where a title is, its plot, facts and cast. Downloading
+happens from the search page.
+
+### New
+- The watchlist panel tells you more about the title, as TMDB does: tagline, the full plot, release date
+  and runtime (or years, seasons and episodes), genres, director or creators, writers, network, countries,
+  original title and language, and the main cast with photos and characters.
 
 ### Changed
 - Watchlist: a saved title's panel no longer searches every source to show download options. It says where the
   title is (e.g. "Available on VixSrc · RaiPlay"), and **Search to download** opens the search page on it. The
   card's button, now **Find it**, goes straight there.
-- The watchlist panel also tells you more about the title, as TMDB does: tagline, the full plot, release date
-  and runtime (or years, seasons and episodes), genres, director or creators, writers, network, countries,
-  original title and language, and the main cast with photos and characters.
 - The watchlist bookmark turns on the moment you tap it, instead of after the server answers.
 
 ### Fixed
