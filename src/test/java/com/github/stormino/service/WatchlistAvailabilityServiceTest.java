@@ -170,4 +170,19 @@ class WatchlistAvailabilityServiceTest {
         verify(vixsrc, never()).checkAvailability(any(), any());
         verify(repository, never()).markChecked(anyString(), any());
     }
+
+    @Test
+    void atStartupLooksUpWaitingTitlesNeverChecked() throws Exception {
+        WatchlistItemRecord checked = record("w2", "alice");
+        checked.setCheckedAt(java.time.LocalDateTime.now().minusHours(3));
+        when(repository.findWaiting()).thenReturn(List.of(film, checked));
+        when(repository.findById("w1")).thenReturn(java.util.Optional.of(film));
+        when(vixsrc.checkAvailability(any(), any())).thenReturn(AvailabilityResult.builder().available(true).build());
+
+        service.checkUnchecked();
+
+        verify(repository, org.mockito.Mockito.timeout(2000)).markFound(eq("w1"), any(), eq("VIXSRC"), anyString());
+        verify(repository, never()).findById("w2"); // the daily check has it
+        assertThat(notices).isEmpty();
+    }
 }

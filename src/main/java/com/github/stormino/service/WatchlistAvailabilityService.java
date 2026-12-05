@@ -13,6 +13,7 @@ import com.github.stormino.service.source.MediaSourceRegistry;
 import com.github.stormino.util.TitleMatch;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
@@ -72,6 +73,20 @@ public class WatchlistAvailabilityService {
     @EventListener
     public void onSaved(WatchlistSavedEvent e) {
         runner.submit(() -> checkNew(e.itemId()));
+    }
+
+    /**
+     * At startup: waiting titles never checked (saved before HoS looked titles up on saving, or a check cut
+     * short by a restart) are looked up now, quietly, instead of waiting for the daily check to announce them.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void checkUnchecked() {
+        List<WatchlistItemRecord> unchecked = repository.findWaiting().stream()
+                .filter(r -> r.getCheckedAt() == null).toList();
+        if (!unchecked.isEmpty()) {
+            log.info("Watchlist: looking up {} saved title(s) never checked", unchecked.size());
+            unchecked.forEach(r -> runner.submit(() -> checkNew(r.getId())));
+        }
     }
 
     /**
