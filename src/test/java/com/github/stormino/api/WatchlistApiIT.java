@@ -121,6 +121,22 @@ class WatchlistApiIT extends AbstractApiIT {
     }
 
     @Test
+    void aTitleSavedWithoutKnowingWhereItIsIsLookedUp() {
+        // From For you: no streams, and no say on whether a source has it
+        WatchlistItemDto item = rest.exchange("/api/v1/watchlist", HttpMethod.POST, as("alice",
+                "{\"titleKey\":\"MOVIE:510\",\"contentType\":\"MOVIE\",\"tmdbId\":510,"
+                        + "\"title\":\"One Flew Over the Cuckoo's Nest\",\"year\":1975,\"streams\":[]}"),
+                WatchlistItemDto.class).getBody();
+        assertThat(item.waiting()).isTrue();
+        assertThat(item.checking()).isTrue();
+        assertThat(item.newlyAvailable()).isFalse();
+
+        // Already looked up: no longer "checking"
+        jdbc.update("UPDATE watchlist_item SET checked_at = ? WHERE id = ?", java.time.LocalDateTime.now(), item.id());
+        assertThat(list("alice")[0].checking()).isFalse();
+    }
+
+    @Test
     void rejectsAnEntryWithoutTitle() {
         ResponseEntity<String> r = rest.exchange("/api/v1/watchlist", HttpMethod.POST,
                 as("alice", "{\"titleKey\":\"MOVIE:1\",\"contentType\":\"MOVIE\"}"), String.class);

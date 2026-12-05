@@ -3528,7 +3528,7 @@
                     },
                     "available": {
                         "type": "boolean",
-                        "description": "Whether a source serves the title now. False saves it as waiting: HoS checks every day and flags it when it can be downloaded. Missing means true."
+                        "description": "Whether a source serves the title now. False saves it as waiting: HoS checks every day and flags it when it can be downloaded. Missing means true when streams are given, otherwise unknown: saved as waiting and looked up straight away in the background."
                     }
                 },
                 "required": [
@@ -3630,9 +3630,14 @@
                     "newlyAvailable": {
                         "type": "boolean",
                         "description": "Became available and the user has not opened it since"
+                    },
+                    "checking": {
+                        "type": "boolean",
+                        "description": "Just saved without knowing where it is: HoS is looking it up now"
                     }
                 },
                 "required": [
+                    "checking",
                     "contentType",
                     "createdAt",
                     "id",

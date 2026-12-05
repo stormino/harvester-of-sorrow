@@ -56,7 +56,7 @@ export function asTitle(e: CalendarEntry): WatchlistItem {
   return {
     id: e.titleKey, titleKey: e.titleKey, contentType: e.contentType, tmdbId: e.tmdbId, title: e.title,
     posterUrl: e.posterUrl, streams: [], createdAt: '', names: [], waiting: false, availableSources: [],
-    newlyAvailable: false,
+    newlyAvailable: false, checking: false,
     externalUrl: `https://www.themoviedb.org/${e.contentType === 'TV' ? 'tv' : 'movie'}/${e.tmdbId}`,
   };
 }

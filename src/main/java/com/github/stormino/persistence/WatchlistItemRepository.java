@@ -72,6 +72,13 @@ public interface WatchlistItemRepository extends CrudRepository<WatchlistItemRec
     void markAvailable(@Param("id") String id, @Param("at") LocalDateTime at,
                        @Param("sources") String sources, @Param("query") String query);
 
+    /** Found by the check made right after saving: not waiting, but no "now available" badge. */
+    @Modifying
+    @Query("UPDATE watchlist_item SET waiting = 0, checked_at = :at, available_sources = :sources, "
+            + "available_query = :query WHERE id = :id")
+    void markFound(@Param("id") String id, @Param("at") LocalDateTime at,
+                   @Param("sources") String sources, @Param("query") String query);
+
     @Modifying
     @Query("UPDATE watchlist_item SET seen_at = :at WHERE id = :id AND user_name = :userName AND available_since IS NOT NULL")
     int markSeen(@Param("id") String id, @Param("userName") String userName, @Param("at") LocalDateTime at);

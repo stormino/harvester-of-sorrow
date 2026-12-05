@@ -16,7 +16,7 @@ import s from './TitlePanel.module.css';
 type Tab = string;
 
 /** Everything about one title: details, and one tab per place it can be downloaded from. */
-export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesLoading, onSearchXdcc }: {
+export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesLoading, onSearchXdcc, availabilityKnown = true }: {
   group: TitleGroup; onClose: () => void;
   /** XDCC releases are still being looked up (title opened from the watchlist). */
   xdccLoading?: boolean;
@@ -26,9 +26,10 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
   sourcesLoading?: boolean;
   /** XDCC is not looked up here: this button opens the search page instead. */
   onSearchXdcc?: () => void;
+  /** False when the group may not list every source (For you): saving lets the server look it up. */
+  availabilityKnown?: boolean;
 }) {
   const watchlist = useWatchlist();
-  const ratings = useRatings([group.key]);
   const tabs: { id: Tab; label: string; note: string }[] = [
     ...group.streams.map((r) => ({
       id: r.source as string,
@@ -44,47 +45,12 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
   const [picked, setTab] = useState<Tab | null>(null);
   const tab: Tab = picked != null && tabs.some((t) => t.id === picked) ? picked : (tabs[0]?.id ?? 'XDCC');
   const stream = group.streams.find((r) => r.source === tab);
-  const isTV = group.contentType === 'TV';
   const saved = watchlist.saved(group.key);
 
   return (
     <Dialog open title={group.title} onClose={onClose} width={620} variant="drawer"
       testId="title-panel"
-      header={
-        <div className={`${s.head} ${isTV ? s.tv : ''}`}>
-          <div className={s.poster}>
-            {group.posterUrl
-              ? <img src={group.posterUrl} alt="" referrerPolicy="no-referrer"
-                  onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-              : <span>{isTV ? 'tv' : 'film'}</span>}
-          </div>
-          <div className={s.headText}>
-            <h3 className={s.title}>{group.title}</h3>
-            {group.localTitle && <div className={s.localTitle}>{group.localTitle}</div>}
-            <div className={s.meta}>
-              <span className={s.kind}>{isTV ? 'TV' : 'Film'}</span>
-              {group.year && <span>{group.year}</span>}
-              {group.rating != null && group.rating > 0 && (
-                <span className={s.rating}><StarIcon size={12} />{group.rating.toFixed(1)}</span>
-              )}
-              <Tomato rating={ratings[group.key]} full />
-              {group.externalUrl && (
-                <a href={group.externalUrl} target="_blank" rel="noopener noreferrer" className={s.ext}>
-                  {group.externalUrl.includes('raiplay') ? 'RaiPlay' : 'TMDB'} ↗
-                </a>
-              )}
-            </div>
-            <SiteScores rating={ratings[group.key]} />
-            {group.overview && <p className={s.overview}>{group.overview}</p>}
-            <div className={s.headActions}>
-              <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
-              <SaveButton labelled saved={!!saved} title={group.title}
-                onToggle={() => void watchlist.toggle(group)} />
-              {extraActions}
-            </div>
-          </div>
-        </div>
-      }>
+      header={<TitleHeader group={group} extraActions={extraActions} availabilityKnown={availabilityKnown} />}>
       {tabs.length > 1 && (
         <div className={s.tabs} role="tablist" aria-label="Download from">
           {tabs.map((t) => (
@@ -123,5 +89,50 @@ export function TitlePanel({ group, onClose, xdccLoading, extraActions, sourcesL
         </div>
       )}
     </Dialog>
+  );
+}
+
+/** Poster, names, scores, plot, and the trailer and watchlist buttons: the top of a title's panel. */
+export function TitleHeader({ group, extraActions, availabilityKnown = true }: {
+  group: TitleGroup; extraActions?: ReactNode; availabilityKnown?: boolean;
+}) {
+  const watchlist = useWatchlist();
+  const ratings = useRatings([group.key]);
+  const isTV = group.contentType === 'TV';
+  const saved = watchlist.saved(group.key);
+  return (
+    <div className={`${s.head} ${isTV ? s.tv : ''}`}>
+      <div className={s.poster}>
+        {group.posterUrl
+          ? <img src={group.posterUrl} alt="" referrerPolicy="no-referrer"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+          : <span>{isTV ? 'tv' : 'film'}</span>}
+      </div>
+      <div className={s.headText}>
+        <h3 className={s.title}>{group.title}</h3>
+        {group.localTitle && <div className={s.localTitle}>{group.localTitle}</div>}
+        <div className={s.meta}>
+          <span className={s.kind}>{isTV ? 'TV' : 'Film'}</span>
+          {group.year && <span>{group.year}</span>}
+          {group.rating != null && group.rating > 0 && (
+            <span className={s.rating}><StarIcon size={12} />{group.rating.toFixed(1)}</span>
+          )}
+          <Tomato rating={ratings[group.key]} full />
+          {group.externalUrl && (
+            <a href={group.externalUrl} target="_blank" rel="noopener noreferrer" className={s.ext}>
+              {group.externalUrl.includes('raiplay') ? 'RaiPlay' : 'TMDB'} ↗
+            </a>
+          )}
+        </div>
+        <SiteScores rating={ratings[group.key]} />
+        {group.overview && <p className={s.overview}>{group.overview}</p>}
+        <div className={s.headActions}>
+          <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
+          <SaveButton labelled saved={!!saved} title={group.title}
+            onToggle={() => void watchlist.toggle(group, availabilityKnown)} />
+          {extraActions}
+        </div>
+      </div>
+    </div>
   );
 }

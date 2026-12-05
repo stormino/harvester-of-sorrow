@@ -34,5 +34,7 @@ public record WatchlistItemDto(
         List<String> availableSources,
         @Schema(description = "What to search to find it (the name that found it)") String availableQuery,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
-                description = "Became available and the user has not opened it since") boolean newlyAvailable
+                description = "Became available and the user has not opened it since") boolean newlyAvailable,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Just saved without knowing where it is: HoS is looking it up now") boolean checking
 ) {}

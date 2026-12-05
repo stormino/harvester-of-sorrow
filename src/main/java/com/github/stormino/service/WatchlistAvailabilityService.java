@@ -13,6 +13,7 @@ import com.github.stormino.service.source.MediaSourceRegistry;
 import com.github.stormino.util.TitleMatch;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -23,11 +24,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Looks for the titles saved before any source had them ("waiting"): VixSrc by TMDB id, RaiPlay and
  * XDCC by name. A title found anywhere is flagged as available, with the name that found it, so the
- * search page can be opened on it. Runs once a day ({@link WatchlistScheduler}) and on demand.
+ * search page can be opened on it. Runs once a day ({@link WatchlistScheduler}) and on demand. A title
+ * saved without knowing where it is (from For you) is looked up right after it is saved.
  */
 @Slf4j
 @Service
@@ -46,6 +50,12 @@ public class WatchlistAvailabilityService {
     private final ObjectProvider<XdccSearch> xdccSearch;
     private final ObjectProvider<XdccResults> xdccResults;
     private final org.springframework.context.ApplicationEventPublisher events;
+    /** One title at a time, off the request thread: RaiPlay and XDCC are searched by each name. */
+    private final ExecutorService runner = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "watchlist-check");
+        t.setDaemon(true);
+        return t;
+    });
 
     public WatchlistAvailabilityService(WatchlistItemRepository repository, WatchlistService watchlist,
                                         MediaSourceRegistry sources, ObjectProvider<XdccSearch> xdccSearch,
@@ -57,6 +67,37 @@ public class WatchlistAvailabilityService {
         this.xdccSearch = xdccSearch;
         this.xdccResults = xdccResults;
         this.events = events;
+    }
+
+    @EventListener
+    public void onSaved(WatchlistSavedEvent e) {
+        runner.submit(() -> checkNew(e.itemId()));
+    }
+
+    /**
+     * The check right after saving: where the title is now. Found means it was never really waiting,
+     * so no "now available" badge and no notification.
+     */
+    void checkNew(String id) {
+        Optional<WatchlistItemRecord> item = repository.findById(id).filter(r -> r.getWaiting() == 1);
+        if (item.isEmpty()) {
+            return;
+        }
+        WatchlistItemRecord r = item.get();
+        LocalDateTime now = LocalDateTime.now();
+        try {
+            Found f = find(r);
+            if (f.any()) {
+                repository.markFound(id, now, String.join(",", f.sources()), f.query());
+                log.info("Watchlist: '{}' just saved, on {}", r.getTitle(), f.sources());
+            } else {
+                repository.markChecked(id, now);
+                log.info("Watchlist: '{}' just saved, no source has it yet", r.getTitle());
+            }
+        } catch (Exception e) {
+            log.warn("Watchlist check of '{}' failed: {}", r.getTitle(), e.getMessage(), e);
+            repository.markChecked(id, now);
+        }
     }
 
     /** Checks every user's waiting titles; returns how many became available. */

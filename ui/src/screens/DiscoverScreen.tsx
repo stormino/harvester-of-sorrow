@@ -248,7 +248,7 @@ function Hero({ items, head, onOpen, onVerdict }: {
               <DownloadIcon size={18} /> Get it
             </button>
             <SaveButton labelled saved={!!watchlist.saved(item.titleKey)} title={item.title} className={s.secondary}
-              onToggle={() => void watchlist.toggle(saveable(item))} />
+              onToggle={() => void watchlist.toggle(saveable(item), false)} />
             <Feedback item={item} onVerdict={onVerdict} round />
           </div>
         </div>
@@ -343,7 +343,7 @@ function Card({ item, onOpen, onVerdict }: { item: SuggestionItem; onOpen: () =>
       <div className={s.peek}>
         <div className={s.peekActions}>
           <SaveButton saved={saved} title={item.title} className={s.circle} size={13}
-            onToggle={() => void watchlist.toggle(saveable(item))} />
+            onToggle={() => void watchlist.toggle(saveable(item), false)} />
           <Feedback item={item} onVerdict={(_, v) => onVerdict(v)} round small />
         </div>
         <h4 className={s.peekTitle}>{item.title}</h4>
