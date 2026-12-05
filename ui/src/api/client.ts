@@ -2,7 +2,7 @@ import type {
   Calendar, CheckResult, NotificationSettings, NotificationSettingsRequest, ClearResult, FollowedLists, MdbListInfo, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
   LinkProvider, LinkResolution, MonitoredShow, TmdbMatch, XdccSearch, XdccStatus,
   MonitoredShowRequest, Ratings, SearchResult, SearchType, Settings, Source, SourcesInfo,
-  SuggestionRow, SuggestionsView, SuggestionVerdict, SystemInfo, Task, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
+  SuggestionRow, SuggestionsView, SuggestionVerdict, SystemInfo, Task, TitleAbout, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
 } from './types';
 
 const BASE = '/api/v1';
@@ -52,6 +52,8 @@ export const api = {
     request<Episode[]>('POST', '/content/episodes', { source, sourceRef, season, title }),
   trailer: (contentType: ContentType, tmdbId: number) =>
     request<Trailer>('GET', `/content/trailer?contentType=${contentType}&tmdbId=${tmdbId}`),
+  about: (contentType: ContentType, tmdbId: number) =>
+    request<TitleAbout>('GET', `/content/about?contentType=${contentType}&tmdbId=${tmdbId}`),
   watchlist: () => request<WatchlistItem[]>('GET', '/watchlist'),
   ratings: (titles: string[]) => request<Ratings>('GET', `/ratings?titles=${enc(titles.join(','))}`),
   addToWatchlist: (req: WatchlistRequest) => request<WatchlistItem>('POST', '/watchlist', req),

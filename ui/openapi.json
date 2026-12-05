@@ -1157,6 +1157,52 @@
                 }
             }
         },
+        "/api/v1/content/about": {
+            "get": {
+                "tags": [
+                    "Content"
+                ],
+                "summary": "What TMDB says about a title",
+                "description": "The full plot, tagline, genres, length, dates, seasons, countries, directors (or creators), writers and main cast. Cached for a few days. 404 when TMDB doesn't know the title.",
+                "operationId": "about",
+                "parameters": [
+                    {
+                        "name": "contentType",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "MOVIE",
+                                "TV"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "tmdbId",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        },
+                        "example": 976893
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TitleAbout"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/watchlist/{id}": {
             "delete": {
                 "tags": [
@@ -4368,6 +4414,121 @@
                     "server",
                     "subscribeUrl",
                     "topic"
+                ]
+            },
+            "CastMember": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "character": {
+                        "type": "string"
+                    },
+                    "photoUrl": {
+                        "type": "string",
+                        "description": "Portrait (w185)"
+                    },
+                    "episodes": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Shows: episodes the actor is in"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "TitleAbout": {
+                "type": "object",
+                "description": "What TMDB says about a title: plot, facts, people",
+                "properties": {
+                    "tagline": {
+                        "type": "string"
+                    },
+                    "overview": {
+                        "type": "string",
+                        "description": "The full plot"
+                    },
+                    "genres": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "runtime": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Film length, or a show's usual episode length, in minutes"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "description": "Release date (films) or first air date (shows), yyyy-MM-dd"
+                    },
+                    "lastAirDate": {
+                        "type": "string",
+                        "description": "Shows: the last episode aired so far, yyyy-MM-dd"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "As TMDB says it: Released, Returning Series, Ended, Canceled, In Production\u2026"
+                    },
+                    "seasons": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "episodes": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "networks": {
+                        "type": "array",
+                        "description": "Shows: where it airs",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "countries": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "originalTitle": {
+                        "type": "string"
+                    },
+                    "originalLanguage": {
+                        "type": "string",
+                        "description": "In English, e.g. Italian"
+                    },
+                    "directors": {
+                        "type": "array",
+                        "description": "Films: directors; shows: creators",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "writers": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "cast": {
+                        "type": "array",
+                        "description": "Main cast, in billing order",
+                        "items": {
+                            "$ref": "#/components/schemas/CastMember"
+                        }
+                    }
+                },
+                "required": [
+                    "cast",
+                    "countries",
+                    "directors",
+                    "genres",
+                    "networks",
+                    "writers"
                 ]
             }
         }

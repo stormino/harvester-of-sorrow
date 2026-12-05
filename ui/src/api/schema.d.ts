@@ -531,6 +531,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/content/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What TMDB says about a title
+         * @description The full plot, tagline, genres, length, dates, seasons, countries, directors (or creators), writers and main cast. Cached for a few days. 404 when TMDB doesn't know the title.
+         */
+        get: operations["about"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlist/{id}": {
         parameters: {
             query?: never;
@@ -1929,6 +1949,50 @@ export interface components {
             /** @description Quiet hours end, "08:00" */
             quietTo?: string;
         };
+        CastMember: {
+            name: string;
+            character?: string;
+            /** @description Portrait (w185) */
+            photoUrl?: string;
+            /**
+             * Format: int32
+             * @description Shows: episodes the actor is in
+             */
+            episodes?: number;
+        };
+        /** @description What TMDB says about a title: plot, facts, people */
+        TitleAbout: {
+            tagline?: string;
+            /** @description The full plot */
+            overview?: string;
+            genres: string[];
+            /**
+             * Format: int32
+             * @description Film length, or a show's usual episode length, in minutes
+             */
+            runtime?: number;
+            /** @description Release date (films) or first air date (shows), yyyy-MM-dd */
+            releaseDate?: string;
+            /** @description Shows: the last episode aired so far, yyyy-MM-dd */
+            lastAirDate?: string;
+            /** @description As TMDB says it: Released, Returning Series, Ended, Canceled, In Production… */
+            status?: string;
+            /** Format: int32 */
+            seasons?: number;
+            /** Format: int32 */
+            episodes?: number;
+            /** @description Shows: where it airs */
+            networks: string[];
+            countries: string[];
+            originalTitle?: string;
+            /** @description In English, e.g. Italian */
+            originalLanguage?: string;
+            /** @description Films: directors; shows: creators */
+            directors: string[];
+            writers: string[];
+            /** @description Main cast, in billing order */
+            cast: components["schemas"]["CastMember"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -2719,6 +2783,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TrailerDto"];
+                };
+            };
+        };
+    };
+    about: {
+        parameters: {
+            query: {
+                contentType: "MOVIE" | "TV";
+                /** @example 976893 */
+                tmdbId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TitleAbout"];
                 };
             };
         };
