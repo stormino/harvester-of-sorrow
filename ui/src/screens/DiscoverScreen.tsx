@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api/client';
 import { RatingsProvider, useTitleRating } from '../api/ratings';
 import type { SuggestionItem, SuggestionRow, SuggestionsView, SuggestionVerdict } from '../api/types';
@@ -10,8 +10,10 @@ import { Tomato } from '../components/Tomato';
 import { useToast } from '../components/Toast';
 import { asWatchlistItem, basedOnLabel, featured, findItem, largePoster, updatedAgo, without } from '../lib/suggestions';
 import { useWatchlist } from '../lib/useWatchlist';
+import { groupFromItem } from '../lib/watchlist';
+import { whereSaved, whereSuggested } from '../lib/where';
 import { LIST_ROWS_KEY, LISTS_KEY, ListsDialog } from './ListsDialog';
-import { LookupPanel } from './LookupPanel';
+import { InfoPanel } from './InfoPanel';
 import { SaveButton } from './TitleActions';
 import base from './Screen.module.css';
 import s from './DiscoverScreen.module.css';
@@ -184,10 +186,8 @@ export function DiscoverScreen() {
 
       {editLists && <ListsDialog onClose={() => setEditLists(false)} />}
 
-      {open && (
-        <LookupPanel key={open.titleKey} item={asWatchlistItem(open)} onClose={close} xdcc="on-demand"
-          extraActions={<Feedback item={open} onVerdict={verdict} labelled />} />
-      )}
+      {open && <SuggestionPanel key={open.titleKey} item={open} onClose={close}
+        extraActions={<Feedback item={open} onVerdict={verdict} labelled />} />}
     </div>
     </RatingsProvider>
   );
@@ -382,6 +382,19 @@ function Feedback({ item, onVerdict, round, small, labelled }: {
         <CloseIcon size={size} />{labelled && <span>Not interested</span>}
       </button>
     </>
+  );
+}
+
+/** A suggestion's panel: what HoS knows (VixSrc, or the watchlist when saved), the details, and a search button. */
+function SuggestionPanel({ item, onClose, extraActions }: { item: SuggestionItem; onClose: () => void; extraActions: React.ReactNode }) {
+  const watchlist = useWatchlist();
+  const navigate = useNavigate();
+  const saved = watchlist.saved(item.titleKey);
+  return (
+    <InfoPanel group={groupFromItem(asWatchlistItem(item))} onClose={onClose} extraActions={extraActions}
+      availabilityKnown={false}
+      where={saved ? whereSaved(saved) : whereSuggested(item.onVixSrc, item.releaseDate)}
+      onFind={() => navigate(`/?q=${encodeURIComponent(item.title)}`)} />
   );
 }
 

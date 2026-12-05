@@ -1,4 +1,6 @@
-.head { --ca: var(--type-movie); display: flex; gap: 14px; align-items: flex-start; }
+.head {
+  --ca: var(--type-movie); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; align-items: start;
+}
 .tv { --ca: var(--type-tv); }
 .poster {
   flex: none; width: 64px; height: 94px; border-radius: 7px; overflow: hidden; background: var(--surface-2);
@@ -55,7 +57,10 @@
   .overview { -webkit-line-clamp: 2; }
 }
 
-.headActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.headActions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 767px) {
+  .headActions { grid-column: 1 / -1; }
+}
 
 .localTitle { margin-top: 2px; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
 

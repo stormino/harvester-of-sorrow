@@ -128,12 +128,13 @@ export function TitleHeader({ group, extraActions, availabilityKnown = true, ove
         </div>
         <SiteScores rating={ratings[group.key]} />
         {overview && group.overview && <p className={s.overview}>{group.overview}</p>}
-        <div className={s.headActions}>
-          <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
-          <SaveButton labelled saved={!!saved} title={group.title}
-            onToggle={() => void watchlist.toggle(group, availabilityKnown)} />
-          {extraActions}
-        </div>
+      </div>
+      {/* Beside the poster on wide screens; across the panel, below it, on phones */}
+      <div className={s.headActions}>
+        <TrailerLink contentType={group.contentType} tmdbId={group.tmdbId} />
+        <SaveButton labelled saved={!!saved} title={group.title}
+          onToggle={() => void watchlist.toggle(group, availabilityKnown)} />
+        {extraActions}
       </div>
     </div>
   );

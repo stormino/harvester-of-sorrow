@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { api } from '../api/client';
 import type { CalendarEntry } from '../api/types';
 import { Button } from '../components/Button';
 import { CalendarIcon } from '../components/Icons';
 import { airTime, asTitle, byDay, entryLine } from '../lib/calendar';
-import { LookupPanel } from './LookupPanel';
+import { useWatchlist } from '../lib/useWatchlist';
+import { groupFromItem } from '../lib/watchlist';
+import { whereSaved } from '../lib/where';
+import { InfoPanel } from './InfoPanel';
 import base from './Screen.module.css';
 import s from './CalendarScreen.module.css';
 
@@ -50,7 +54,7 @@ export function CalendarScreen() {
         </section>
       ))}
 
-      {open && <LookupPanel key={open.titleKey} item={asTitle(open)} onClose={() => setOpen(null)} xdcc="on-demand" />}
+      {open && <CalendarPanel key={open.titleKey} entry={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -81,5 +85,17 @@ function Entry({ e, past, onOpen }: { e: CalendarEntry; past: boolean; onOpen: (
         {time && <span className={s.time}>{time}</span>}
       </button>
     </li>
+  );
+}
+
+/** A calendar title: what the watchlist knows about it when saved, the details, and a search button. */
+function CalendarPanel({ entry, onClose }: { entry: CalendarEntry; onClose: () => void }) {
+  const watchlist = useWatchlist();
+  const navigate = useNavigate();
+  const saved = watchlist.saved(entry.titleKey);
+  return (
+    <InfoPanel group={groupFromItem(saved ?? asTitle(entry))} onClose={onClose} availabilityKnown={false}
+      where={saved ? whereSaved(saved) : { kind: 'unknown' }}
+      onFind={() => navigate(`/?q=${encodeURIComponent(entry.title)}`)} />
   );
 }
