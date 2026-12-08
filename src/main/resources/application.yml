@@ -61,6 +61,7 @@ hos:
       max-concurrent: ${MEGA_MAX_CONCURRENT:1}
       warm-on-startup-hours: ${MEGA_WARM_ON_STARTUP_HOURS:72}
       proxies: ${MEGA_PROXIES:}
+      https-downloads: ${MEGA_HTTPS:false}
     http:
       enabled: ${LINK_HTTP_ENABLED:true}
       max-concurrent: ${LINK_HTTP_MAX_CONCURRENT:3}
