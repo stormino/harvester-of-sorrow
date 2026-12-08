@@ -27,6 +27,7 @@ public record LinkDownloadRequest(
             Integer year,
             @Schema(description = "TV: required, except for archives (season packs), where it is the fallback season") Integer season,
             @Schema(description = "TV: required, except for archives (episodes are read from the names inside)") Integer episode,
-            @Schema(description = "Filled from TMDB when omitted and tmdbId is set") String episodeName
+            @Schema(description = "Filled from TMDB when omitted and tmdbId is set") String episodeName,
+            @Valid @Schema(description = "LinkFile.subtitles: placed next to the video") List<LinkPartDto> subtitles
     ) {}
 }

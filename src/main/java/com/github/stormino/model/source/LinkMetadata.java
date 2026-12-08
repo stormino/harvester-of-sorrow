@@ -13,9 +13,14 @@ import java.util.List;
  * @param fileName   file name reported by the provider
  * @param size       size in bytes, when known (all parts, for multi-part archives)
  * @param parts      every volume of a multi-part archive, first one included; {@code null} otherwise
+ * @param subtitles  subtitle files placed next to the video; {@code null} when none
  */
 public record LinkMetadata(String providerId, String link, String fileUrl, String fileName, Long size,
-                           List<Part> parts) implements SourceMetadata {
+                           List<Part> parts, List<Part> subtitles) implements SourceMetadata {
+
+    public LinkMetadata(String providerId, String link, String fileUrl, String fileName, Long size, List<Part> parts) {
+        this(providerId, link, fileUrl, fileName, size, parts, null);
+    }
 
     /** One volume of a multi-part archive. */
     public record Part(String url, String fileName, Long size) {

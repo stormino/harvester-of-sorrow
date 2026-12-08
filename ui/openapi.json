@@ -70,6 +70,10 @@
         {
             "name": "Notifications",
             "description": "Push notifications through ntfy, per user"
+        },
+        {
+            "name": "Uploads",
+            "description": "Upload files from your disk (tus resumable uploads) and the drop folder"
         }
     ],
     "paths": {
@@ -1931,6 +1935,198 @@
                     }
                 }
             }
+        },
+        "/api/v1/uploads": {
+            "get": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Uploads and drop-folder files waiting to be placed",
+                "description": "Your uploads (finished or not) and every file in the drop folder. Queue them with POST /links/resolve-batch (their `url`s) and POST /links/downloads (provider \"upload\").",
+                "operationId": "listUploads",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UploadDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Start an upload (tus creation)",
+                "description": "Headers: `Tus-Resumable: 1.0.0`, `Upload-Length: <bytes>`, `Upload-Metadata: filename <base64>`.\nThen send the bytes with PATCH to the returned `Location`.\n\nOne-shot: add what the file is to Upload-Metadata (values base64) and it is queued as soon as\nthe last byte arrives: `type` (movie | tv), `tmdbId` or `title` (+ `year`), for TV `season` and\n`episode` (optional `episodeName`), `subtitles` (comma-separated ids of finished subtitle uploads\nto place next to the video). Without them the upload waits for review.",
+                "operationId": "createUpload",
+                "parameters": [
+                    {
+                        "name": "Upload-Length",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "Upload-Metadata",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created; Location is the upload URL"
+                    },
+                    "400": {
+                        "description": "Missing or invalid Upload-Length / Upload-Metadata"
+                    },
+                    "413": {
+                        "description": "Larger than UPLOAD_MAX_SIZE"
+                    },
+                    "507": {
+                        "description": "Not enough free disk space"
+                    }
+                }
+            }
+        },
+        "/api/v1/uploads/{id}": {
+            "get": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "One upload",
+                "operationId": "getUpload",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "No such upload",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UploadDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Cancel or delete an upload (tus termination)",
+                "operationId": "deleteUpload",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "404": {
+                        "description": "No such upload"
+                    },
+                    "409": {
+                        "description": "Already queued: cancel or clear its task instead"
+                    }
+                }
+            },
+            "head": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Where an upload stands (tus)",
+                "description": "Upload-Offset: bytes received; resume from there.",
+                "operationId": "uploadOffset",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "No such upload"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Send bytes of an upload (tus)",
+                "description": "Content-Type `application/offset+octet-stream`, `Upload-Offset` = the current offset (HEAD). Keep chunks under 100 MB when going through Cloudflare. After the last chunk of a one-shot upload the response has `HoS-Task-Id` (queued) or `HoS-Queue-Error`.",
+                "operationId": "uploadChunk",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "Content-Type",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "Upload-Offset",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Stored; Upload-Offset is the new offset"
+                    },
+                    "409": {
+                        "description": "Upload-Offset is not the current offset, or another request is writing"
+                    },
+                    "415": {
+                        "description": "Wrong Content-Type"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2822,7 +3018,8 @@
                     "url",
                     "video",
                     "archive",
-                    "parts"
+                    "parts",
+                    "subtitles"
                 ],
                 "type": "object",
                 "properties": {
@@ -2858,6 +3055,13 @@
                     "parts": {
                         "type": "array",
                         "description": "Volumes of a multi-part archive (first one included); empty otherwise; pass back when queueing",
+                        "items": {
+                            "$ref": "#/components/schemas/LinkPartDto"
+                        }
+                    },
+                    "subtitles": {
+                        "type": "array",
+                        "description": "Subtitle files placed next to this video (same name plus a language part); pass back when queueing",
                         "items": {
                             "$ref": "#/components/schemas/LinkPartDto"
                         }
@@ -3058,6 +3262,13 @@
                     "parts": {
                         "type": "array",
                         "description": "LinkFile.parts of a multi-part archive",
+                        "items": {
+                            "$ref": "#/components/schemas/LinkPartDto"
+                        }
+                    },
+                    "subtitles": {
+                        "type": "array",
+                        "description": "LinkFile.subtitles: placed next to the video",
                         "items": {
                             "$ref": "#/components/schemas/LinkPartDto"
                         }
@@ -4529,6 +4740,86 @@
                     "genres",
                     "networks",
                     "writers"
+                ]
+            },
+            "UploadDto": {
+                "type": "object",
+                "description": "An uploaded file, or a file in the drop folder, waiting to be placed in the library",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Upload id, or the path in the drop folder"
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "Pass to POST /links/resolve(-batch) and as fileUrl to POST /links/downloads (provider \"upload\")"
+                    },
+                    "origin": {
+                        "type": "string",
+                        "enum": [
+                            "UPLOAD",
+                            "INBOX"
+                        ]
+                    },
+                    "user": {
+                        "type": "string",
+                        "description": "Who uploaded it; empty for drop-folder files"
+                    },
+                    "fileName": {
+                        "type": "string"
+                    },
+                    "folders": {
+                        "type": "array",
+                        "description": "Folders inside the drop folder",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "size": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Bytes"
+                    },
+                    "received": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Bytes received so far"
+                    },
+                    "complete": {
+                        "type": "boolean"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "taskId": {
+                        "type": "string",
+                        "description": "The task placing it, once queued"
+                    },
+                    "taskStatus": {
+                        "type": "string",
+                        "description": "That task's status"
+                    },
+                    "error": {
+                        "type": "string",
+                        "description": "Why a one-shot upload (identity in Upload-Metadata) was not queued"
+                    }
+                },
+                "required": [
+                    "complete",
+                    "createdAt",
+                    "fileName",
+                    "folders",
+                    "id",
+                    "origin",
+                    "received",
+                    "size",
+                    "updatedAt",
+                    "url"
                 ]
             }
         }

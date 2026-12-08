@@ -4,6 +4,28 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## 9.3.0 — unreleased
+
+Add your own files: upload a movie or an episode from your computer, or drop it in a folder, and HoS
+puts it in the library with the same naming as everything else.
+
+### New
+- **Uploads** (API; the upload button in the app comes next): files go up in chunks and resume where they
+  stopped after a dropped connection, using the standard tus protocol, so any tus client works. A finished
+  upload is reviewed like a link (title guess, TMDB match, season and episode) and then placed in the library.
+  It shows up in Downloads like any other task.
+- **One-shot uploads** for scripts: say what the file is when the upload starts (TMDB id or title, and season and
+  episode for TV) and it is placed as soon as the last byte arrives.
+- **Drop folder** (`INBOX_PATH`, off by default): videos, subtitles and archives copied there (over SMB, scp…)
+  are offered for review like uploads.
+- Uploads wait on the library's disk (`UPLOAD_PATH`), so placing one is a rename, not a copy. Unfinished uploads
+  are deleted after a day, finished ones nobody placed after a week (`UPLOAD_EXPIRY_HOURS`,
+  `UPLOAD_READY_EXPIRY_DAYS`).
+
+### Changed
+- Subtitles next to a video (same name plus a language, like `Movie.ita.srt`) are placed with it, renamed to
+  match, for links too. Before, they were listed as separate files.
+
 ## 9.2.1 — 2026-12-05
 
 ### Fixed

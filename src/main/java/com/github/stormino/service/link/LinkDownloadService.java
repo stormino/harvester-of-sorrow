@@ -13,6 +13,7 @@ import com.github.stormino.service.link.archive.ArchiveFormats;
 import com.github.stormino.service.link.archive.ArchivePlacer;
 import com.github.stormino.util.FormatUtils;
 import com.github.stormino.util.LibraryPaths;
+import com.github.stormino.util.MediaFiles;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -70,7 +71,7 @@ public class LinkDownloadService {
             return false;
         }
         Path destination = Paths.get(task.getOutputPath());
-        Path workDir = workDir(task.getId());
+        Path workDir = workDir(provider, task.getId());
         LinkControl control = new LinkControl();
         running.put(task.getId(), control);
         if (task.getStatus() == DownloadStatus.CANCELLED) {
@@ -86,7 +87,8 @@ public class LinkDownloadService {
                     new TaskProgress(task, 0, meta.size()), control);
 
             enterStatus(task, DownloadStatus.COPYING);
-            fileCopyService.copyWithVerification(downloaded, destination);
+            place(provider, downloaded, destination);
+            placeSubtitles(task, meta, provider, workDir, destination, control);
             deleteWorkDir(task.getId());
             return true;
         } catch (LinkCancelledException e) {
@@ -162,7 +164,7 @@ public class LinkDownloadService {
             if (control.isCancelled()) {
                 throw new LinkCancelledException("Cancelled");
             }
-            fileCopyService.copyWithVerification(unpacked.resolve(p.source()), Paths.get(p.destination()));
+            place(provider, unpacked.resolve(p.source()), Paths.get(p.destination()));
             log.info("Placed {} -> {}", p.source(), p.destination());
         }
         if (task.getContentType() != DownloadTask.ContentType.TV || plan.videos() == 1) {
@@ -173,6 +175,54 @@ public class LinkDownloadService {
                 : "Placed " + plan.videos() + " video(s). " + String.join("; ", plan.notes()));
         deleteWorkDir(task.getId());
         return true;
+    }
+
+    /** Local files (uploads) are moved into the library, downloaded ones copied with verification. */
+    private void place(LinkProvider provider, Path file, Path destination) throws IOException {
+        if (provider.workRoot().isPresent()) {
+            fileCopyService.move(file, destination);
+        } else {
+            fileCopyService.copyWithVerification(file, destination);
+        }
+    }
+
+    /**
+     * Subtitles that came with the video: next to it, named after it plus their language part
+     * ("Movie.ita.srt" next to "Movie.mkv" becomes "Title (Year).ita.srt"). A subtitle that fails is
+     * noted on the task, the video stays placed.
+     */
+    private void placeSubtitles(DownloadTask task, LinkMetadata meta, LinkProvider provider, Path workDir,
+                                Path destination, LinkControl control) {
+        if (meta.subtitles() == null || meta.subtitles().isEmpty()) {
+            return;
+        }
+        String dest = destination.toString();
+        String destBase = dest.substring(0, dest.length() - MediaFiles.extension(dest).length());
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        List<String> failed = new java.util.ArrayList<>();
+        for (LinkMetadata.Part sub : meta.subtitles()) {
+            String name = Paths.get(sub.fileName()).getFileName().toString();
+            String base = destBase + ArchivePlacer.subtitleSuffix(name, meta.fileName());
+            String ext = MediaFiles.extension(name);
+            String target = base + ext;
+            for (int i = 2; !taken.add(target); i++) {
+                target = base + "." + i + ext;
+            }
+            try {
+                Path file = provider.download(new LinkFile(sub.url(), sub.fileName(), sub.size(), null), workDir, name,
+                        LinkProgress.NONE, control);
+                place(provider, file, Paths.get(target));
+                log.info("Placed subtitle {} -> {}", name, target);
+            } catch (LinkCancelledException e) {
+                throw e;
+            } catch (LinkException | IOException e) {
+                log.warn("Subtitle {} not placed: {}", name, e.getMessage());
+                failed.add(name);
+            }
+        }
+        if (!failed.isEmpty()) {
+            task.setErrorMessage("Subtitles not placed: " + String.join(", ", failed));
+        }
     }
 
     /** Library paths for an archive task: the movie path, or one path per episode. */
@@ -227,9 +277,14 @@ public class LinkDownloadService {
         }
     }
 
-    /** Removes partial data of a task (when it is cleared from the list). */
+    /** Removes partial data of a task (when it is cleared from the list), wherever its provider keeps it. */
     public void deleteWorkDir(String taskId) {
-        Path dir = workDir(taskId);
+        deleteDir(workDir(null, taskId));
+        providers.all().stream().map(LinkProvider::workRoot).flatMap(Optional::stream).distinct()
+                .forEach(root -> deleteDir(root.resolve(taskId)));
+    }
+
+    private static void deleteDir(Path dir) {
         if (!Files.exists(dir)) {
             return;
         }
@@ -246,8 +301,10 @@ public class LinkDownloadService {
         }
     }
 
-    Path workDir(String taskId) {
-        return Paths.get(properties.getDownload().getTempPath(), "links", taskId);
+    /** {@code <temp>/links/<task id>}, or under the provider's own work root. */
+    Path workDir(LinkProvider provider, String taskId) {
+        return provider != null && provider.workRoot().isPresent() ? provider.workRoot().get().resolve(taskId)
+                : Paths.get(properties.getDownload().getTempPath(), "links", taskId);
     }
 
     private void broadcast(DownloadTask task) {

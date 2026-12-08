@@ -5,6 +5,7 @@ import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -52,6 +53,21 @@ public class FileCopyService {
             try { Files.deleteIfExists(tempDestination); } catch (IOException cleanupEx) {
                 log.warn("Failed to clean up temp file {}: {}", tempDestination, cleanupEx.getMessage());
             }
+        }
+    }
+
+    /**
+     * Moves {@code source} to {@code destination}: a rename on the same file system, otherwise a
+     * verified copy followed by deleting the source.
+     */
+    public void move(Path source, Path destination) throws IOException {
+        Files.createDirectories(destination.getParent());
+        try {
+            Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            log.info("Moved file to destination: {}", destination);
+        } catch (AtomicMoveNotSupportedException e) {
+            copyWithVerification(source, destination);
+            Files.deleteIfExists(source);
         }
     }
 }

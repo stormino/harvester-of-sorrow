@@ -40,6 +40,10 @@ service/             queue (DownloadQueueService), HLS + ffmpeg pipeline, TMDB (
                      watchlist + daily availability check
 service/source       VixSrc (TMDB ids) and RaiPlay
 service/link         link downloads (MEGA etc., archives) and service/link/xdcc (IRC, DCC, passive DCC, UPnP)
+service/upload       uploads over tus (UploadsController: POST/HEAD/PATCH/DELETE /api/v1/uploads), staged as
+                     files under UPLOAD_PATH/files/<id> (info.json + data, no DB), and the INBOX_PATH drop folder;
+                     both are the "upload" link provider (upload:<id>, inbox:<path>), reviewed and queued through
+                     /links/*; one-shot uploads queue themselves from Upload-Metadata; Logbook skips /api/v1/uploads/**
 service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring with MDBList scores via
                      RatingService.scoresNow, weak titles dropped, rows incl. Critics' picks), TmdbCatalog (own TMDB
                      v3 client, append_to_response, cached), JellyfinClient, SuggestionStore (JdbcClient)

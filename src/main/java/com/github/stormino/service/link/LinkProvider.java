@@ -1,6 +1,7 @@
 package com.github.stormino.service.link;
 
 import java.nio.file.Path;
+import java.util.Optional;
 
 /**
  * A way of downloading files from a pasted link (Mega, a direct HTTP URL, ...).
@@ -51,5 +52,19 @@ public interface LinkProvider {
     /** Files this provider downloads at the same time. */
     default int maxConcurrent() {
         return Integer.MAX_VALUE;
+    }
+
+    /** Whether the user can pick it for a pasted link (false for files HoS already has, like uploads). */
+    default boolean selectable() {
+        return true;
+    }
+
+    /**
+     * Where this provider's per-task work directories go, instead of the temp path. A provider whose
+     * files are already on this machine (uploads) keeps them on the files' disk: its downloaded files
+     * are then moved into the library rather than copied.
+     */
+    default Optional<Path> workRoot() {
+        return Optional.empty();
     }
 }

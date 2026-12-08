@@ -53,6 +53,7 @@ RUN mkdir -p /downloads/movies /downloads/tvshows /downloads/temp /app/data && \
 ENV DOWNLOAD_MOVIES_PATH=/downloads/movies
 ENV DOWNLOAD_TV_SHOWS_PATH=/downloads/tvshows
 ENV DOWNLOAD_TEMP_PATH=/downloads/temp
+ENV UPLOAD_PATH=/downloads/.hos-uploads
 ENV SERVER_PORT=8080
 ENV JAVA_OPTS="-Xmx512m -Xms256m"
 

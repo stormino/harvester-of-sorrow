@@ -183,10 +183,12 @@ public class DownloadQueueService {
             }
             List<LinkMetadata.Part> parts = spec.parts() == null || spec.parts().isEmpty() ? null
                     : spec.parts().stream().map(p -> new LinkMetadata.Part(p.url(), p.fileName(), p.size())).toList();
+            List<LinkMetadata.Part> subtitles = spec.subtitles().isEmpty() || archive ? null
+                    : spec.subtitles().stream().map(p -> new LinkMetadata.Part(p.url(), p.fileName(), p.size())).toList();
             DownloadTask task = DownloadTask.builder()
                     .source(MediaSource.LINK)
                     .sourceMetadata(new LinkMetadata(spec.providerId(), spec.link(), spec.file().url(),
-                            spec.file().fileName(), spec.file().size(), parts))
+                            spec.file().fileName(), spec.file().size(), parts, subtitles))
                     .contentType(spec.contentType())
                     .tmdbId(spec.tmdbId())
                     .title(spec.title().strip())

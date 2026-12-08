@@ -7,6 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.validation.annotation.Validated;
 
+import org.springframework.util.unit.DataSize;
+
 import java.util.List;
 
 @Data
@@ -25,6 +27,7 @@ public class AppProperties {
     private Ratings ratings = new Ratings();
     private Notifications notifications = new Notifications();
     private Link link = new Link();
+    private Upload upload = new Upload();
 
     @Data
     public static class Download {
@@ -161,6 +164,33 @@ public class AppProperties {
     }
 
     /** Link downloads ("download from link"): one section per provider. */
+    @Data
+    public static class Upload {
+        /**
+         * Where uploads are kept until they are placed in the library. Put it on the same disk as the
+         * library, so placing a file is a rename instead of a copy.
+         */
+        @NotBlank
+        private String path = "/downloads/.hos-uploads";
+        /** Largest file accepted. */
+        private DataSize maxSize = DataSize.ofGigabytes(200);
+        /** Unfinished uploads untouched for this long are deleted. */
+        @Min(1)
+        private int expiryHours = 24;
+        /** Finished uploads nobody queued are deleted after this many days. */
+        @Min(1)
+        private int readyExpiryDays = 7;
+        /**
+         * Drop folder: files put here (e.g. over SMB or scp) are offered for review like uploads.
+         * Empty: no drop folder.
+         */
+        private String inboxPath = "";
+
+        public boolean isInboxEnabled() {
+            return inboxPath != null && !inboxPath.isBlank();
+        }
+    }
+
     @Data
     public static class Link {
         private Mega mega = new Mega();

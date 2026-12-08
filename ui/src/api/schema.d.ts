@@ -966,6 +966,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uploads and drop-folder files waiting to be placed
+         * @description Your uploads (finished or not) and every file in the drop folder. Queue them with POST /links/resolve-batch (their `url`s) and POST /links/downloads (provider "upload").
+         */
+        get: operations["listUploads"];
+        put?: never;
+        /**
+         * Start an upload (tus creation)
+         * @description Headers: `Tus-Resumable: 1.0.0`, `Upload-Length: <bytes>`, `Upload-Metadata: filename <base64>`.
+         *     Then send the bytes with PATCH to the returned `Location`.
+         *
+         *     One-shot: add what the file is to Upload-Metadata (values base64) and it is queued as soon as
+         *     the last byte arrives: `type` (movie | tv), `tmdbId` or `title` (+ `year`), for TV `season` and
+         *     `episode` (optional `episodeName`), `subtitles` (comma-separated ids of finished subtitle uploads
+         *     to place next to the video). Without them the upload waits for review.
+         */
+        post: operations["createUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One upload */
+        get: operations["getUpload"];
+        put?: never;
+        post?: never;
+        /** Cancel or delete an upload (tus termination) */
+        delete: operations["deleteUpload"];
+        options?: never;
+        /**
+         * Where an upload stands (tus)
+         * @description Upload-Offset: bytes received; resume from there.
+         */
+        head: operations["uploadOffset"];
+        /**
+         * Send bytes of an upload (tus)
+         * @description Content-Type `application/offset+octet-stream`, `Upload-Offset` = the current offset (HEAD). Keep chunks under 100 MB when going through Cloudflare. After the last chunk of a one-shot upload the response has `HoS-Task-Id` (queued) or `HoS-Queue-Error`.
+         */
+        patch: operations["uploadChunk"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1351,6 +1407,8 @@ export interface components {
             archive: boolean;
             /** @description Volumes of a multi-part archive (first one included); empty otherwise; pass back when queueing */
             parts: components["schemas"]["LinkPartDto"][];
+            /** @description Subtitle files placed next to this video (same name plus a language part); pass back when queueing */
+            subtitles: components["schemas"]["LinkPartDto"][];
         };
         /** @description What a file name looks like (a guess to confirm) */
         LinkGuessDto: {
@@ -1431,6 +1489,8 @@ export interface components {
             episodeName?: string;
             /** @description LinkFile.parts of a multi-part archive */
             parts?: components["schemas"]["LinkPartDto"][];
+            /** @description LinkFile.subtitles: placed next to the video */
+            subtitles?: components["schemas"]["LinkPartDto"][];
         };
         /** @description Queue files of a resolved link, each with the identity the user confirmed */
         LinkDownloadRequest: {
@@ -1992,6 +2052,41 @@ export interface components {
             writers: string[];
             /** @description Main cast, in billing order */
             cast: components["schemas"]["CastMember"][];
+        };
+        /** @description An uploaded file, or a file in the drop folder, waiting to be placed in the library */
+        UploadDto: {
+            /** @description Upload id, or the path in the drop folder */
+            id: string;
+            /** @description Pass to POST /links/resolve(-batch) and as fileUrl to POST /links/downloads (provider "upload") */
+            url: string;
+            /** @enum {string} */
+            origin: "UPLOAD" | "INBOX";
+            /** @description Who uploaded it; empty for drop-folder files */
+            user?: string;
+            fileName: string;
+            /** @description Folders inside the drop folder */
+            folders: string[];
+            /**
+             * Format: int64
+             * @description Bytes
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description Bytes received so far
+             */
+            received: number;
+            complete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description The task placing it, once queued */
+            taskId?: string;
+            /** @description That task's status */
+            taskStatus?: string;
+            /** @description Why a one-shot upload (identity in Upload-Metadata) was not queued */
+            error?: string;
         };
     };
     responses: never;
@@ -3384,6 +3479,181 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listUploads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UploadDto"][];
+                };
+            };
+        };
+    };
+    createUpload: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Upload-Length"?: string;
+                "Upload-Metadata"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created; Location is the upload URL */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Upload-Length / Upload-Metadata */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than UPLOAD_MAX_SIZE */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not enough free disk space */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No such upload */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UploadDto"];
+                };
+            };
+        };
+    };
+    deleteUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such upload */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already queued: cancel or clear its task instead */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadOffset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No such upload */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadChunk: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Content-Type"?: string;
+                "Upload-Offset"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored; Upload-Offset is the new offset */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Upload-Offset is not the current offset, or another request is writing */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wrong Content-Type */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

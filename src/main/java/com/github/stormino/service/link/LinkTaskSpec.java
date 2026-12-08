@@ -18,9 +18,15 @@ import java.util.List;
  * @param season      TV only
  * @param episode     TV only
  * @param episodeName TV only, optional
+ * @param subtitles   subtitle files placed next to the video, or empty
  */
 public record LinkTaskSpec(String providerId, String link, LinkFile file, List<LinkFile> parts,
                            DownloadTask.ContentType contentType,
                            Integer tmdbId, String title, Integer year, Integer season, Integer episode,
-                           String episodeName) {
+                           String episodeName, List<LinkFile> subtitles) {
+
+    public LinkTaskSpec {
+        parts = parts == null ? List.of() : List.copyOf(parts);
+        subtitles = subtitles == null ? List.of() : List.copyOf(subtitles);
+    }
 }

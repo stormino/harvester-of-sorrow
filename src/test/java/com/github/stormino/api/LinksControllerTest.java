@@ -46,4 +46,15 @@ class LinksControllerTest {
         assertEquals(DownloadTask.ContentType.TV, folder.type());
         assertEquals("Some upload", folder.title());
     }
+
+    @Test
+    void subtitlesAreFoldedIntoTheirVideo() {
+        var out = LinksControllerAccess.withSubtitles(List.of(
+                f("Show.S01E01.mkv", 10, "S1"), f("Show.S01E01.ita.srt", 1, "S1"), f("Show.S01E01.eng.srt", 1, "S1"),
+                f("Show.S01E02.mkv", 10, "S1"), f("random.srt", 1, "S1"),
+                f("Movie.2020.mp4", 10), f("italian.srt", 1),
+                f("Orphan.srt", 1, "Elsewhere")));
+        assertEquals(List.of("Show.S01E01.mkv[Show.S01E01.ita.srt, Show.S01E01.eng.srt]", "Show.S01E02.mkv[]",
+                "random.srt[]", "Movie.2020.mp4[italian.srt]", "Orphan.srt[]"), out);
+    }
 }
