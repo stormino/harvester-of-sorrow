@@ -6,6 +6,8 @@ hos:
     parallel-downloads: 1
     default-quality: best
     default-language: en
+  api:
+    host: api.hos.test
   upload:
     path: ${java.io.tmpdir}/hos-test/uploads
   tmdb:

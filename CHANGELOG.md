@@ -16,6 +16,11 @@ puts it in the library with the same naming as everything else.
   It shows up in Downloads like any other task.
 - **One-shot uploads** for scripts: say what the file is when the upload starts (TMDB id or title, and season and
   episode for TV) and it is placed as soon as the last byte arrives.
+- **API tokens** for scripts: create and revoke personal tokens (Settings in the app comes next, the API is
+  ready), and use them on a separate host name (`API_HOST`) that has no login page in front. A token acts as you,
+  only reaches the API, and can't create more tokens.
+- **`hos-upload` script** (`scripts/hos-upload`): uploads a movie or an episode with curl, with its subtitles,
+  and picks up where it stopped if the connection drops.
 - **Drop folder** (`INBOX_PATH`, off by default): videos, subtitles and archives copied there (over SMB, scp…)
   are offered for review like uploads.
 - Uploads wait on the library's disk (`UPLOAD_PATH`), so placing one is a rename, not a copy. Unfinished uploads

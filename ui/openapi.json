@@ -74,6 +74,10 @@
         {
             "name": "Uploads",
             "description": "Upload files from your disk (tus resumable uploads) and the drop folder"
+        },
+        {
+            "name": "API tokens",
+            "description": "Personal tokens for scripts on the API host (API_HOST); managed only from the app"
         }
     ],
     "paths": {
@@ -2114,6 +2118,99 @@
                     }
                 }
             }
+        },
+        "/api/v1/tokens": {
+            "get": {
+                "tags": [
+                    "API tokens"
+                ],
+                "summary": "Your API tokens",
+                "description": "Use them on the API host (GET /settings: apiHost).",
+                "operationId": "listApiTokens",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ApiTokenDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "API tokens"
+                ],
+                "summary": "Create an API token",
+                "description": "The token is in the response only: copy it now.",
+                "operationId": "createApiToken",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApiTokenRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedApiTokenDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "No name, or too many tokens",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedApiTokenDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/tokens/{id}": {
+            "delete": {
+                "tags": [
+                    "API tokens"
+                ],
+                "summary": "Revoke an API token",
+                "description": "Scripts using it stop working at once.",
+                "operationId": "revokeApiToken",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoked"
+                    },
+                    "404": {
+                        "description": "No such token of yours"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2813,6 +2910,14 @@
                         "type": "integer",
                         "format": "int32",
                         "description": "Days a new episode waits for audio in the default language"
+                    },
+                    "apiHost": {
+                        "type": "string",
+                        "description": "Host for scripts with an API token (API_HOST); empty when there is none"
+                    },
+                    "inboxPath": {
+                        "type": "string",
+                        "description": "Drop folder (INBOX_PATH); empty when off"
                     }
                 },
                 "description": "Read-only configuration (change via environment variables and restart)"
@@ -4807,6 +4912,70 @@
                     "size",
                     "updatedAt",
                     "url"
+                ]
+            },
+            "ApiTokenRequest": {
+                "type": "object",
+                "description": "Create an API token",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "laptop script",
+                        "maxLength": 80,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "ApiTokenDto": {
+                "type": "object",
+                "description": "A personal API token (the token itself is only shown when it is created)",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "laptop script"
+                    },
+                    "hint": {
+                        "type": "string",
+                        "description": "Last characters of the token"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "lastUsedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Last request made with it (to within a few minutes)"
+                    }
+                },
+                "required": [
+                    "createdAt",
+                    "hint",
+                    "id",
+                    "name"
+                ]
+            },
+            "CreatedApiTokenDto": {
+                "type": "object",
+                "description": "A new API token: copy it now, it is not shown again",
+                "properties": {
+                    "info": {
+                        "$ref": "#/components/schemas/ApiTokenDto"
+                    },
+                    "token": {
+                        "type": "string",
+                        "description": "Send as Authorization: Bearer <token>"
+                    }
+                },
+                "required": [
+                    "info",
+                    "token"
                 ]
             }
         }
