@@ -169,7 +169,7 @@ export function LinkDialog({ initialUrl, resolved, onClose }: Props) {
     setRows((r) => ({ ...r, [key]: { ...r[key], ...patch } }));
 
   return (
-    <Dialog open title={resolved ? `Download from ${resolved.providerName}` : 'Download from link'} onClose={() => onClose()} width={640} testId="link-dialog"
+    <Dialog open title={resolved?.provider === 'upload' ? 'Place in the library' : resolved ? `Download from ${resolved.providerName}` : 'Download from link'} onClose={() => onClose()} width={640} testId="link-dialog"
       footer={
         <>
           <Button variant="outline" size="lg" onClick={() => onClose()}>Cancel</Button>

@@ -16,6 +16,7 @@ import { useIsMobile } from '../lib/useMediaQuery';
 import { useTaskStream } from '../live/TaskStream';
 import base from './Screen.module.css';
 import s from './DownloadsScreen.module.css';
+import { FileDropZone, UploadButton, UploadsPanel } from './UploadsPanel';
 
 const barColor = (t: Pick<Task, 'status'>) =>
   t.status === 'COMPLETED' ? 'var(--success)'
@@ -87,7 +88,7 @@ export function DownloadsScreen() {
   );
 
   return (
-    <div className={base.screen}>
+    <FileDropZone className={base.screen}>
       <div className={`${base.head} ${s.head}`}>
         <div>
           <h2 className={base.title}>Downloads</h2>
@@ -106,11 +107,16 @@ export function DownloadsScreen() {
             )}
           </div>
         </div>
-        <Button id="clear-completed-button" variant="danger" size="md" icon={<TrashIcon size={15} />}
-          loading={clear.isPending} onClick={() => clear.mutate()}>
-          Clear Completed
-        </Button>
+        <div className={s.headActions}>
+          <UploadButton />
+          <Button id="clear-completed-button" variant="danger" size="md" icon={<TrashIcon size={15} />}
+            loading={clear.isPending} onClick={() => clear.mutate()}>
+            Clear Completed
+          </Button>
+        </div>
       </div>
+
+      <UploadsPanel />
 
       {isMobile ? (
         <div id="queue-grid" className={s.cards}>
@@ -151,7 +157,7 @@ export function DownloadsScreen() {
           </div>
         )}
       </Dialog>
-    </div>
+    </FileDropZone>
   );
 }
 

@@ -10,6 +10,8 @@ export const keys = {
   linkProviders: ['link-providers'] as const,
   ircIdentity: ['irc-identity'] as const,
   ircNetworks: ['irc-networks'] as const,
+  uploads: ['uploads'] as const,
+  apiTokens: ['api-tokens'] as const,
 };
 
 export const useSystem = () =>
@@ -29,6 +31,12 @@ export const useLinkProviders = (enabled = true) =>
     enabled,
     refetchInterval: (q) => (q.state.data?.some((p) => p.state === 'WARMING_UP') ? 3000 : 30_000),
   });
+
+/** Uploads and drop-folder files waiting to be placed (the drop folder is only looked at when asked). */
+export const useUploadList = () =>
+  useQuery({ queryKey: keys.uploads, queryFn: api.uploads, refetchInterval: 60_000 });
+
+export const useApiTokens = () => useQuery({ queryKey: keys.apiTokens, queryFn: api.apiTokens });
 
 export const useIrcIdentity = () => useQuery({ queryKey: keys.ircIdentity, queryFn: api.ircIdentity });
 

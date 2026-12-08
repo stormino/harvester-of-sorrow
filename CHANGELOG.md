@@ -10,14 +10,17 @@ Add your own files: upload a movie or an episode from your computer, or drop it 
 puts it in the library with the same naming as everything else.
 
 ### New
-- **Uploads** (API; the upload button in the app comes next): files go up in chunks and resume where they
-  stopped after a dropped connection, using the standard tus protocol, so any tus client works. A finished
-  upload is reviewed like a link (title guess, TMDB match, season and episode) and then placed in the library.
-  It shows up in Downloads like any other task.
+- **Upload** button on Downloads (or drop files anywhere on the page): files go up in chunks with a progress bar,
+  can be paused, and resume where they stopped after a dropped connection (pick the same file again after a
+  reload). When they're up, the same review as for links opens (title, TMDB match, season and episode) and they
+  are placed in the library, showing up in Downloads like any other task. Subtitles picked with a video go with it.
+- **Ready to place**: uploads you haven't placed yet and files in the drop folder wait on Downloads; tick some and
+  press Place.
+- Uploads use the standard tus protocol, so any tus client works with the API too.
 - **One-shot uploads** for scripts: say what the file is when the upload starts (TMDB id or title, and season and
   episode for TV) and it is placed as soon as the last byte arrives.
-- **API tokens** for scripts: create and revoke personal tokens (Settings in the app comes next, the API is
-  ready), and use them on a separate host name (`API_HOST`) that has no login page in front. A token acts as you,
+- **API tokens** for scripts (Settings → API Tokens): create and revoke personal tokens, and use them on a
+  separate host name (`API_HOST`) that has no login page in front. A token acts as you,
   only reaches the API, and can't create more tokens.
 - **`hos-upload` script** (`scripts/hos-upload`): uploads a movie or an episode with curl, with its subtitles,
   and picks up where it stopped if the connection drops.
