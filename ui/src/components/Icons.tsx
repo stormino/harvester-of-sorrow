@@ -69,6 +69,15 @@ export const BookmarkIcon = ({ size, filled, ...p }: P & { filled?: boolean }) =
 export const PlayIcon = ({ size, ...p }: P) => (
   <svg {...base(size, { fill: 'currentColor', stroke: 'none' })} {...p}><path d="M7 4v16l13-8z" /></svg>
 );
+export const UploadIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 17V5" /><path d="m7 10 5-5 5 5" /><path d="M5 21h14" /></svg>
+);
+export const PauseIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M9 5v14" /><path d="M15 5v14" /></svg>
+);
+export const KeyIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9" /><path d="m17 6 3 3" /></svg>
+);
 export const FolderIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M3 7h6l2 2h10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
 );

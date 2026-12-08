@@ -90,3 +90,5 @@
 @media (max-width: 767px) {
   .head { flex-direction: column; align-items: stretch; }
 }
+
+.headActions { display: flex; gap: var(--gap-md); flex-wrap: wrap; }

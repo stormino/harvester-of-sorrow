@@ -1,5 +1,5 @@
 import type {
-  Calendar, CheckResult, NotificationSettings, NotificationSettingsRequest, ClearResult, FollowedLists, MdbListInfo, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
+  ApiToken, Calendar, CheckResult, CreatedApiToken, UploadInfo, NotificationSettings, NotificationSettingsRequest, ClearResult, FollowedLists, MdbListInfo, IrcIdentity, IrcIdentityRequest, IrcNetwork, ContentType, DownloadRequest, Episode, LibraryEntry, LinkDownloadRequest, MediaInfo,
   LinkProvider, LinkResolution, MonitoredShow, TmdbMatch, XdccSearch, XdccStatus,
   MonitoredShowRequest, Ratings, SearchResult, SearchType, Settings, Source, SourcesInfo,
   SuggestionRow, SuggestionsView, SuggestionVerdict, SystemInfo, Task, TitleAbout, ToolCheck, Trailer, WatchlistItem, WatchlistRequest,
@@ -15,6 +15,18 @@ export class ApiError extends Error {
   }
 }
 
+/** The RFC 7807 detail of an error response, as an ApiError. */
+async function problemOf(res: Response): Promise<ApiError> {
+  let detail = `${res.status} ${res.statusText}`;
+  try {
+    const problem = await res.json();
+    detail = problem.detail || problem.title || detail;
+  } catch {
+    // not JSON
+  }
+  return new ApiError(res.status, detail);
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
@@ -27,14 +39,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(0, 'Cannot reach the server');
   }
   if (!res.ok) {
-    let detail = `${res.status} ${res.statusText}`;
-    try {
-      const problem = await res.json();
-      detail = problem.detail || problem.title || detail;
-    } catch {
-      // not JSON
-    }
-    throw new ApiError(res.status, detail);
+    throw await problemOf(res);
   }
   if (res.status === 204) {
     return undefined as T;
@@ -107,6 +112,23 @@ export const api = {
   createLinkDownload: (req: LinkDownloadRequest) => request<Task[]>('POST', '/links/downloads', req),
   resolveLinks: (urls: string[], name?: string) =>
     request<LinkResolution>('POST', '/links/resolve-batch', { urls, name: name || undefined }),
+
+  uploads: () => request<UploadInfo[]>('GET', '/uploads'),
+  /** tus termination: needs the Tus-Resumable header, so not through `request`. */
+  deleteUpload: async (id: string) => {
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/uploads/${enc(id)}`, { method: 'DELETE', headers: { 'Tus-Resumable': '1.0.0' } });
+    } catch {
+      throw new ApiError(0, 'Cannot reach the server');
+    }
+    if (!res.ok) {
+      throw await problemOf(res);
+    }
+  },
+  apiTokens: () => request<ApiToken[]>('GET', '/tokens'),
+  createApiToken: (name: string) => request<CreatedApiToken>('POST', '/tokens', { name }),
+  revokeApiToken: (id: string) => request<void>('DELETE', `/tokens/${enc(id)}`),
 
   xdccStatus: () => request<XdccStatus>('GET', '/xdcc/status'),
   xdccSearch: (query: string) => request<XdccSearch>('GET', `/xdcc/search?query=${enc(query)}`),

@@ -9,6 +9,7 @@ import { AlertIcon, CheckIcon, WarningIcon, WrenchIcon } from '../components/Ico
 import { ReadonlyField } from '../components/Input';
 import { useToast } from '../components/Toast';
 import { formatBytes } from '../lib/format';
+import { ApiTokensPanel } from './ApiTokensPanel';
 import { IrcAccountPanel } from './IrcAccountPanel';
 import base from './Screen.module.css';
 import { NotificationsPanel } from './NotificationsPanel';
@@ -70,6 +71,7 @@ export function SettingsScreen() {
               <ReadonlyField label="Wait for Default Language"
                 value={`${cfg.monitoringLanguageWaitDays} days, then download as it is`} />
               <ReadonlyField label="RaiPlay" value={cfg.raiPlayEnabled ? 'enabled' : 'disabled (no credentials)'} />
+              <ReadonlyField label="Drop Folder (INBOX_PATH)" value={cfg.inboxPath ?? 'off'} />
             </div>
             <div className={s.note}><WarningIcon size={15} />{RESTART_NOTE}</div>
           </section>
@@ -83,6 +85,8 @@ export function SettingsScreen() {
           </section>
         </>
       )}
+
+      <ApiTokensPanel />
 
       <LinkProvidersPanel />
 
