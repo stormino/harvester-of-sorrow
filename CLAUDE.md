@@ -40,8 +40,9 @@ service/             queue (DownloadQueueService), HLS + ffmpeg pipeline, TMDB (
                      watchlist + daily availability check
 service/source       VixSrc (TMDB ids) and RaiPlay
 service/link         link downloads (MEGA etc., archives) and service/link/xdcc (IRC, DCC, passive DCC, UPnP)
-service/upload       uploads over tus (UploadsController: POST/HEAD/PATCH/DELETE /api/v1/uploads), staged as
-                     files under UPLOAD_PATH/files/<id> (info.json + data, no DB), and the INBOX_PATH drop folder;
+service/upload       uploads over tus via tus-java-server (UploadStore wraps it; UploadsController hands it the
+                     POST/HEAD/PATCH/DELETE requests, adds a free-space check and one-shot queueing), stored under
+                     UPLOAD_PATH/tus/uploads/<id>/{info,data} (no DB), owner = HoS user; and the INBOX_PATH drop folder;
                      both are the "upload" link provider (upload:<id>, inbox:<path>), reviewed and queued through
                      /links/*; one-shot uploads queue themselves from Upload-Metadata; Logbook skips /api/v1/uploads/**
 service/suggest      "For you": SuggestionEngine (taste profile, candidates, scoring with MDBList scores via
@@ -73,7 +74,8 @@ persistence          JDBC repositories on SQLite; migrations in resources/db/mig
 - Commit messages are conventional: `feat(xdcc): …`, `fix(ui): …`, `chore(release): X.Y.Z`. End them with the session's attribution lines. PR labels are `enhancement` / `bug`.
 - New setting: an `AppProperties` field, then an `application.yml` env mapping, then a README configuration-table row. The Settings screen lists them read-only.
 - DB change: add a new `V<n+1>__name.sql`. Never edit an existing migration. Back up the data volume before releasing a migration.
-- Tests sit next to the code they cover. Fakes are preferred over network access: `FakeIrcNetwork` and `UpnpPortMapperTest.FakeRouter` for XDCC, Mockito for TMDB and search.
+- Tests sit next to the code they cover. Uploads are tested with the official tus Java client (`UploadsApiIT`);
+  it sends PATCH as POST + `X-HTTP-Method-Override`, and tus-java-server wants `Tus-Resumable` on every request but OPTIONS. Fakes are preferred over network access: `FakeIrcNetwork` and `UpnpPortMapperTest.FakeRouter` for XDCC, Mockito for TMDB and search.
 - Every user-visible change gets an entry in `CHANGELOG.md` in the same PR. Write it in plain language, newest first, under `### New` / `### Fixed`, and say what the user notices, not class names.
 - Keep `.env` comments on their own line (`docker --env-file` keeps inline `#` as part of the value).
 

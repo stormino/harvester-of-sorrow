@@ -113,8 +113,13 @@ public class UploadService {
 
     /** Deletes an upload nobody queued. */
     public boolean delete(String id) {
-        queueErrors.remove(id);
+        forget(id);
         return store.delete(id);
+    }
+
+    /** Drops what is remembered about an upload that was deleted. */
+    public void forget(String id) {
+        queueErrors.remove(id);
     }
 
     private Pending toPending(Upload u, Map<String, DownloadTask> tasks) {
@@ -209,20 +214,16 @@ public class UploadService {
     }
 
     /**
-     * Every 15 minutes: deletes unfinished uploads nobody touched for {@code UPLOAD_EXPIRY_HOURS},
-     * and finished ones nobody queued for {@code UPLOAD_READY_EXPIRY_DAYS}.
+     * Every 15 minutes: deletes unfinished uploads nobody touched for {@code UPLOAD_EXPIRY_HOURS}
+     * (tus-java-server's expiration), and finished ones nobody queued for {@code UPLOAD_READY_EXPIRY_DAYS}.
      */
     @Scheduled(initialDelayString = "PT5M", fixedDelayString = "PT15M")
     public void cleanup() {
-        Instant now = clock.instant();
-        Instant stale = now.minus(Duration.ofHours(properties.getUpload().getExpiryHours()));
-        Instant unclaimed = now.minus(Duration.ofDays(properties.getUpload().getReadyExpiryDays()));
+        store.cleanupExpired();
+        Instant unclaimed = clock.instant().minus(Duration.ofDays(properties.getUpload().getReadyExpiryDays()));
         Map<String, DownloadTask> tasks = tasksByUrl();
         for (Upload u : store.list()) {
-            boolean expired = u.complete()
-                    ? !tasks.containsKey(u.url()) && u.updatedAt().isBefore(unclaimed)
-                    : u.updatedAt().isBefore(stale);
-            if (expired) {
+            if (u.complete() && !tasks.containsKey(u.url()) && u.updatedAt().isBefore(unclaimed)) {
                 log.info("Upload {} ({}) expired", u.id(), u.fileName());
                 delete(u.id());
             }

@@ -9,7 +9,7 @@ import java.util.Map;
  * @param id        random id, also the folder name under the upload path
  * @param user      who uploaded it (Authelia's Remote-User, or "default")
  * @param fileName  original file name, without folders
- * @param length    size announced when the upload was created
+ * @param length    size announced by the client, or -1 while it is deferred
  * @param offset    bytes received so far
  * @param metadata  tus Upload-Metadata (decoded): the file name and, for one-shot uploads, what it is
  * @param createdAt when the upload was created
@@ -19,11 +19,20 @@ public record Upload(String id, String user, String fileName, long length, long 
                      Instant createdAt, Instant updatedAt) {
 
     public Upload {
-        metadata = metadata == null ? Map.of() : Map.copyOf(metadata);
+        Map<String, String> m = new java.util.HashMap<>();
+        if (metadata != null) {
+            metadata.forEach((k, v) -> {
+                if (k != null) {
+                    m.put(k, v == null ? "" : v);
+                }
+            });
+        }
+        metadata = Map.copyOf(m);
     }
 
+    /** All bytes are in ({@code length} is -1 while a client defers it). */
     public boolean complete() {
-        return offset >= length;
+        return length >= 0 && offset >= length;
     }
 
     /** The provider URL of this upload ({@code upload:<id>}). */

@@ -2079,6 +2079,9 @@
                 "responses": {
                     "404": {
                         "description": "No such upload"
+                    },
+                    "204": {
+                        "description": "Upload-Offset and Upload-Length headers"
                     }
                 }
             },
@@ -2097,22 +2100,6 @@
                         "schema": {
                             "type": "string"
                         }
-                    },
-                    {
-                        "name": "Content-Type",
-                        "in": "header",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "Upload-Offset",
-                        "in": "header",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
                     }
                 ],
                 "responses": {
@@ -2120,9 +2107,9 @@
                         "description": "Stored; Upload-Offset is the new offset"
                     },
                     "409": {
-                        "description": "Upload-Offset is not the current offset, or another request is writing"
+                        "description": "Upload-Offset is not the current offset"
                     },
-                    "415": {
+                    "406": {
                         "description": "Wrong Content-Type"
                     }
                 }

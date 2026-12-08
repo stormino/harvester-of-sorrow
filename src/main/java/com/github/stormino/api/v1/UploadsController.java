@@ -4,7 +4,6 @@ import com.github.stormino.api.ApiException;
 import com.github.stormino.api.dto.upload.UploadDto;
 import com.github.stormino.model.DownloadTask;
 import com.github.stormino.service.upload.Upload;
-import com.github.stormino.service.upload.UploadException;
 import com.github.stormino.service.upload.UploadService;
 import com.github.stormino.service.upload.UploadStore;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -13,11 +12,11 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -29,17 +28,14 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
- * Uploads over the tus 1.0.0 resumable upload protocol (core + creation + termination,
- * <a href="https://tus.io/protocols/resumable-upload">tus.io</a>), so any tus client works and big
- * files go up in chunks small enough for proxies (Cloudflare refuses bodies over 100 MB).
+ * Uploads over the tus 1.0.0 resumable upload protocol (<a href="https://tus.io/protocols/resumable-upload">tus.io</a>),
+ * answered by tus-java-server through {@link UploadStore}, so any tus client works and big files go up
+ * in chunks small enough for proxies (Cloudflare refuses bodies over 100 MB). HoS adds a free-space
+ * check, the review list, and queueing of one-shot uploads.
  */
 @Slf4j
 @Tag(name = "Uploads", description = "Upload files from your disk (tus resumable uploads) and the drop folder")
@@ -48,8 +44,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UploadsController {
 
-    static final String TUS_VERSION = "1.0.0";
-    static final String OFFSET_STREAM = "application/offset+octet-stream";
     /** Sent with the last chunk of a one-shot upload: the task that will place it, or why there is none. */
     static final String TASK_HEADER = "HoS-Task-Id";
     static final String QUEUE_ERROR_HEADER = "HoS-Queue-Error";
@@ -74,13 +68,9 @@ public class UploadsController {
 
     @Hidden
     @RequestMapping(method = RequestMethod.OPTIONS)
-    public ResponseEntity<Void> tusOptions() {
-        return ResponseEntity.noContent()
-                .header("Tus-Resumable", TUS_VERSION)
-                .header("Tus-Version", TUS_VERSION)
-                .header("Tus-Extension", "creation,termination")
-                .header("Tus-Max-Size", String.valueOf(maxSize()))
-                .build();
+    public void tusOptions(HttpServletRequest request, HttpServletResponse response,
+                           @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user) throws IOException {
+        store.process(request, response, userOf(user));
     }
 
     @Operation(summary = "Start an upload (tus creation)",
@@ -97,49 +87,32 @@ public class UploadsController {
     @ApiResponse(responseCode = "413", description = "Larger than UPLOAD_MAX_SIZE")
     @ApiResponse(responseCode = "507", description = "Not enough free disk space")
     @PostMapping
-    public ResponseEntity<Void> createUpload(
-            @Parameter(hidden = true) @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user,
-            @RequestHeader(value = "Upload-Length", required = false) String length,
-            @RequestHeader(value = "Upload-Metadata", required = false) String metadata) throws IOException {
-        if (length == null) {
-            throw ApiException.badRequest("Upload-Length is required (deferred length is not supported)");
+    public void createUpload(HttpServletRequest request, HttpServletResponse response,
+                             @Parameter(hidden = true) @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user,
+                             @RequestHeader(value = "Upload-Length", required = false) String length,
+                             @RequestHeader(value = "Upload-Metadata", required = false) String metadata) throws IOException {
+        long size = parseLong(length);
+        if (size > 0 && size <= store.maxSize()) {
+            long free = store.freeSpace();
+            if (size > free) {
+                throw new ApiException(HttpStatus.INSUFFICIENT_STORAGE,
+                        "Not enough free space (" + (Math.max(free, 0) >> 20) + " MB available)");
+            }
         }
-        long size;
-        try {
-            size = Long.parseLong(length.strip());
-        } catch (NumberFormatException e) {
-            throw ApiException.badRequest("Upload-Length must be a number");
+        store.process(request, response, userOf(user));
+        String location = response.getHeader(HttpHeaders.LOCATION);
+        if (response.getStatus() == HttpStatus.CREATED.value() && location != null) {
+            afterWrite(response, location.substring(location.lastIndexOf('/') + 1)); // creation-with-upload
         }
-        Map<String, String> meta = parseMetadata(metadata);
-        Upload upload;
-        try {
-            upload = store.create(userOf(user), meta.get("filename"), size, meta);
-        } catch (UploadStore.NoSpaceException e) {
-            throw new ApiException(size > maxSize() ? HttpStatus.CONTENT_TOO_LARGE : HttpStatus.INSUFFICIENT_STORAGE,
-                    e.getMessage());
-        } catch (UploadException e) {
-            throw ApiException.badRequest(e.getMessage());
-        }
-        ResponseEntity.BodyBuilder created = ResponseEntity.status(HttpStatus.CREATED)
-                .header("Tus-Resumable", TUS_VERSION)
-                .header(HttpHeaders.LOCATION, "/api/v1/uploads/" + upload.id());
-        if (upload.complete()) {
-            oneShotHeaders(created, upload); // an empty file is complete at once
-        }
-        return created.build();
     }
 
     @Operation(summary = "Where an upload stands (tus)", description = "Upload-Offset: bytes received; resume from there.")
+    @ApiResponse(responseCode = "204", description = "Upload-Offset and Upload-Length headers")
     @ApiResponse(responseCode = "404", description = "No such upload")
     @RequestMapping(value = "/{id}", method = RequestMethod.HEAD)
-    public ResponseEntity<Void> uploadOffset(@PathVariable String id) {
-        Upload u = store.find(id).orElseThrow(() -> ApiException.notFound("Upload", id));
-        return ResponseEntity.ok()
-                .header("Tus-Resumable", TUS_VERSION)
-                .header("Upload-Offset", String.valueOf(u.offset()))
-                .header("Upload-Length", String.valueOf(u.length()))
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .build();
+    public void uploadOffset(@PathVariable String id, HttpServletRequest request, HttpServletResponse response,
+                             @Parameter(hidden = true) @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user) throws IOException {
+        store.process(request, response, userOf(user));
     }
 
     @Operation(summary = "Send bytes of an upload (tus)",
@@ -147,42 +120,27 @@ public class UploadsController {
                     + "Keep chunks under 100 MB when going through Cloudflare. After the last chunk of a one-shot "
                     + "upload the response has `HoS-Task-Id` (queued) or `HoS-Queue-Error`.")
     @ApiResponse(responseCode = "204", description = "Stored; Upload-Offset is the new offset")
-    @ApiResponse(responseCode = "409", description = "Upload-Offset is not the current offset, or another request is writing")
-    @ApiResponse(responseCode = "415", description = "Wrong Content-Type")
+    @ApiResponse(responseCode = "409", description = "Upload-Offset is not the current offset")
+    @ApiResponse(responseCode = "406", description = "Wrong Content-Type")
     @PatchMapping("/{id}")
-    public ResponseEntity<Void> uploadChunk(@PathVariable String id,
-                                            @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) String contentType,
-                                            @RequestHeader(value = "Upload-Offset", required = false) String offset,
-                                            HttpServletRequest request) throws IOException {
-        if (contentType == null || !contentType.toLowerCase().startsWith(OFFSET_STREAM)) {
-            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Content-Type must be " + OFFSET_STREAM);
+    public void uploadChunk(@PathVariable String id, HttpServletRequest request, HttpServletResponse response,
+                            @Parameter(hidden = true) @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user) throws IOException {
+        store.process(request, response, userOf(user));
+        if (response.getStatus() == HttpStatus.NO_CONTENT.value()) {
+            afterWrite(response, id);
         }
-        long from;
-        try {
-            from = Long.parseLong(offset == null ? "" : offset.strip());
-        } catch (NumberFormatException e) {
-            throw ApiException.badRequest("Upload-Offset is required");
+    }
+
+    /** tus clients that cannot send PATCH (Java's HttpURLConnection) POST with X-HTTP-Method-Override: PATCH. */
+    @Hidden
+    @PostMapping(value = "/{id}", headers = "X-HTTP-Method-Override")
+    public void uploadChunkOverride(@PathVariable String id, HttpServletRequest request, HttpServletResponse response,
+                                    @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user) throws IOException {
+        if ("DELETE".equalsIgnoreCase(request.getHeader("X-HTTP-Method-Override"))) {
+            deleteUpload(id, request, response, user);
+        } else {
+            uploadChunk(id, request, response, user);
         }
-        Upload before = store.find(id).orElseThrow(() -> ApiException.notFound("Upload", id));
-        if (before.complete()) {
-            throw ApiException.conflict("The upload is already complete");
-        }
-        Upload after;
-        try {
-            after = store.append(id, from, request.getInputStream());
-        } catch (UploadStore.OffsetMismatchException | UploadStore.BusyException e) {
-            throw ApiException.conflict(e.getMessage());
-        } catch (UploadException e) {
-            throw ApiException.badRequest(e.getMessage());
-        }
-        ResponseEntity.HeadersBuilder<?> res = ResponseEntity.noContent()
-                .header("Tus-Resumable", TUS_VERSION)
-                .header("Upload-Offset", String.valueOf(after.offset()));
-        if (after.complete()) {
-            log.info("Upload {} complete: {}", id, after.fileName());
-            oneShotHeaders(res, after);
-        }
-        return res.build();
     }
 
     @Operation(summary = "Cancel or delete an upload (tus termination)")
@@ -190,53 +148,36 @@ public class UploadsController {
     @ApiResponse(responseCode = "404", description = "No such upload")
     @ApiResponse(responseCode = "409", description = "Already queued: cancel or clear its task instead")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUpload(@PathVariable String id) {
+    public void deleteUpload(@PathVariable String id, HttpServletRequest request, HttpServletResponse response,
+                             @Parameter(hidden = true) @RequestHeader(value = WatchlistController.USER_HEADER, required = false) String user) throws IOException {
         Upload u = store.find(id).orElseThrow(() -> ApiException.notFound("Upload", id));
         Optional<DownloadTask> task = uploads.taskOf(u.url());
         if (task.isPresent()) {
             throw ApiException.conflict("Queued as task " + task.get().getId() + ": cancel or clear the task instead");
         }
-        uploads.delete(id);
-        return ResponseEntity.noContent().header("Tus-Resumable", TUS_VERSION).build();
+        store.process(request, response, userOf(user));
+        uploads.forget(id);
     }
 
-    private void oneShotHeaders(ResponseEntity.HeadersBuilder<?> res, Upload upload) {
-        if (!UploadService.isOneShot(upload)) {
-            return;
-        }
-        uploads.queueOneShot(upload).ifPresentOrElse(
-                t -> res.header(TASK_HEADER, t.getId()),
-                () -> res.header(QUEUE_ERROR_HEADER, uploads.queueError(upload.id()).orElse("Not queued")));
-    }
-
-    private long maxSize() {
-        return store.maxSize();
-    }
-
-    /** tus Upload-Metadata: comma-separated "key base64value" pairs (the value may be absent). */
-    static Map<String, String> parseMetadata(String header) {
-        Map<String, String> out = new LinkedHashMap<>();
-        if (header == null || header.isBlank()) {
-            return out;
-        }
-        for (String pair : header.split(",")) {
-            String p = pair.strip();
-            if (p.isEmpty()) {
-                continue;
+    /** The upload just got bytes: if that completed a one-shot upload, queue it and say so. */
+    private void afterWrite(HttpServletResponse response, String id) {
+        store.find(id).filter(Upload::complete).ifPresent(upload -> {
+            log.info("Upload {} complete: {}", id, upload.fileName());
+            if (!UploadService.isOneShot(upload)) {
+                return;
             }
-            int space = p.indexOf(' ');
-            String key = space < 0 ? p : p.substring(0, space);
-            String value = "";
-            if (space >= 0) {
-                try {
-                    value = new String(Base64.getDecoder().decode(p.substring(space + 1).strip()), StandardCharsets.UTF_8);
-                } catch (IllegalArgumentException e) {
-                    throw ApiException.badRequest("Upload-Metadata: " + key + " is not base64");
-                }
-            }
-            out.put(key, value);
+            uploads.queueOneShot(upload).ifPresentOrElse(
+                    t -> response.setHeader(TASK_HEADER, t.getId()),
+                    () -> response.setHeader(QUEUE_ERROR_HEADER, uploads.queueError(id).orElse("Not queued")));
+        });
+    }
+
+    private static long parseLong(String value) {
+        try {
+            return value == null ? -1 : Long.parseLong(value.strip());
+        } catch (NumberFormatException e) {
+            return -1;
         }
-        return out;
     }
 
     static String userOf(String header) {

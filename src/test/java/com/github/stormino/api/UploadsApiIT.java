@@ -51,9 +51,15 @@ class UploadsApiIT extends AbstractApiIT {
         return rest.exchange(location, HttpMethod.PATCH, new HttpEntity<>(data.getBytes(StandardCharsets.UTF_8), h), Void.class);
     }
 
+    private static HttpEntity<Void> tus() {
+        HttpHeaders h = new HttpHeaders();
+        h.set("Tus-Resumable", "1.0.0");
+        return new HttpEntity<>(h);
+    }
+
     private long headOffset(String location) {
-        ResponseEntity<Void> resp = rest.exchange(location, HttpMethod.HEAD, null, Void.class);
-        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ResponseEntity<Void> resp = rest.exchange(location, HttpMethod.HEAD, tus(), Void.class);
+        assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
         return Long.parseLong(resp.getHeaders().getFirst("Upload-Offset"));
     }
 
@@ -105,7 +111,7 @@ class UploadsApiIT extends AbstractApiIT {
         TaskDto done = awaitDone(queued.getBody().get(0).id());
         assertThat(done.status()).as(done.errorMessage()).isEqualTo(DownloadStatus.COMPLETED);
         assertThat(Files.readString(Paths.get(done.outputPath()))).isEqualTo("0123456789");
-        assertThat(rest.exchange(location, HttpMethod.HEAD, null, Void.class).getStatusCode())
+        assertThat(rest.exchange(location, HttpMethod.HEAD, tus(), Void.class).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
     }
 
@@ -139,13 +145,14 @@ class UploadsApiIT extends AbstractApiIT {
         String id = video.substring(video.lastIndexOf('/') + 1);
         UploadDto dto = rest.getForObject("/api/v1/uploads/" + id, UploadDto.class);
         assertThat(dto.error()).contains("Season and episode");
-        assertThat(rest.exchange(video, HttpMethod.DELETE, null, Void.class).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(rest.exchange(video, HttpMethod.DELETE, tus(), Void.class).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
     @Test
     @DisplayName("bad requests: no length, wrong content type, too big")
     void badRequests() {
         HttpHeaders h = new HttpHeaders();
+        h.set("Tus-Resumable", "1.0.0");
         h.set("Upload-Metadata", "filename " + Base64.getEncoder().encodeToString("a.mkv".getBytes()));
         assertThat(rest.exchange("/api/v1/uploads", HttpMethod.POST, new HttpEntity<>(h), Void.class).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
@@ -156,8 +163,51 @@ class UploadsApiIT extends AbstractApiIT {
         String location = create(3, Map.of("filename", "a.mkv"));
         HttpHeaders p = new HttpHeaders();
         p.set("Upload-Offset", "0");
+        p.set("Tus-Resumable", "1.0.0");
         p.set(HttpHeaders.CONTENT_TYPE, "application/json");
         assertThat(rest.exchange(location, HttpMethod.PATCH, new HttpEntity<>("{}", p), Void.class).getStatusCode())
-                .isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+                .isEqualTo(HttpStatus.NOT_ACCEPTABLE);
+    }
+
+    @Test
+    @DisplayName("the official tus Java client uploads in small requests and resumes after an interruption")
+    void tusJavaClient() throws Exception {
+        byte[] data = new byte[100_000];
+        new java.util.Random(7).nextBytes(data);
+        io.tus.java.client.TusClient client = new io.tus.java.client.TusClient();
+        client.setUploadCreationURL(java.net.URI.create(rest.getRootUri() + "/api/v1/uploads").toURL());
+        client.enableResuming(new io.tus.java.client.TusURLMemoryStore());
+
+        io.tus.java.client.TusUpload upload = new io.tus.java.client.TusUpload();
+        upload.setInputStream(new java.io.ByteArrayInputStream(data));
+        upload.setSize(data.length);
+        upload.setFingerprint("heat-test");
+        upload.setMetadata(Map.of("filename", "Heat.1995.mkv"));
+
+        io.tus.java.client.TusUploader first = client.resumeOrCreateUpload(upload);
+        first.setChunkSize(10_000);
+        first.setRequestPayloadSize(30_000);
+        while (first.getOffset() < 40_000 && first.uploadChunk() > -1) {
+            // send a part only, then "lose the connection"
+        }
+        first.finish();
+        String location = first.getUploadURL().getPath();
+        long sent = headOffset(location);
+        assertThat(sent).isBetween(1L, (long) data.length - 1);
+
+        upload.setInputStream(new java.io.ByteArrayInputStream(data));
+        io.tus.java.client.TusUploader resumed = client.resumeOrCreateUpload(upload);
+        assertThat(resumed.getOffset()).isEqualTo(sent);
+        resumed.setRequestPayloadSize(30_000);
+        while (resumed.uploadChunk() > -1) {
+            // rest of the file
+        }
+        resumed.finish();
+
+        String id = location.substring(location.lastIndexOf('/') + 1);
+        UploadDto dto = rest.getForObject("/api/v1/uploads/" + id, UploadDto.class);
+        assertThat(dto.complete()).isTrue();
+        assertThat(dto.received()).isEqualTo(data.length);
+        assertThat(dto.fileName()).isEqualTo("Heat.1995.mkv");
     }
 }

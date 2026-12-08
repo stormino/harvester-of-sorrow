@@ -26,6 +26,8 @@
         <tmdb-java.version>2.9.0</tmdb-java.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <logbook.version>4.2.0</logbook.version>
+        <tus-server.version>1.0.0-3.3</tus-server.version>
+        <tus-client.version>0.5.1</tus-client.version>
         <!-- Exclude e2e tag by default; override with -Dgroups=e2e to run only e2e,
              or -Dexcluded.test.groups="" to run everything -->
         <excluded.test.groups>e2e</excluded.test.groups>
@@ -108,7 +110,7 @@
         <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>
-            <version>2.15.1</version>
+            <version>2.22.0</version>
         </dependency>
 
         <!-- Validation -->
@@ -150,6 +152,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Resumable uploads (tus 1.0.0 server) -->
+        <dependency>
+            <groupId>me.desair.tus</groupId>
+            <artifactId>tus-java-server</artifactId>
+            <version>${tus-server.version}</version>
+        </dependency>
+
         <!-- Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -176,6 +185,14 @@
             <scope>test</scope>
         </dependency>
 
+
+        <!-- The official tus Java client: checks that a real client works with our endpoint -->
+        <dependency>
+            <groupId>io.tus.java.client</groupId>
+            <artifactId>tus-java-client</artifactId>
+            <version>${tus-client.version}</version>
+            <scope>test</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.awaitility</groupId>

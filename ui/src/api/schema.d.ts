@@ -3615,6 +3615,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Upload-Offset and Upload-Length headers */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description No such upload */
             404: {
                 headers: {
@@ -3627,10 +3634,7 @@ export interface operations {
     uploadChunk: {
         parameters: {
             query?: never;
-            header?: {
-                "Content-Type"?: string;
-                "Upload-Offset"?: string;
-            };
+            header?: never;
             path: {
                 id: string;
             };
@@ -3645,15 +3649,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Upload-Offset is not the current offset, or another request is writing */
-            409: {
+            /** @description Wrong Content-Type */
+            406: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Wrong Content-Type */
-            415: {
+            /** @description Upload-Offset is not the current offset */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -9,9 +9,7 @@ import com.github.stormino.service.link.LinkResolution;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 
-import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -37,16 +35,17 @@ class UploadLinkProviderTest {
         AppProperties props = new AppProperties();
         props.getUpload().setPath(dir.resolve("uploads").toString());
         props.getUpload().setInboxPath(dir.resolve("inbox").toString());
-        store = new UploadStore(props, JsonMapper.builder().build());
+        store = new UploadStore(props);
         inbox = new Inbox(props);
         provider = new UploadLinkProvider(store, inbox);
     }
 
     @Test
     void anUploadIsMovedIntoTheWorkDirOnceAndReusedOnRetry() throws Exception {
-        Upload u = store.create("anna", "Heat.1995.mkv", 3, Map.of());
+        String id = TusTestSupport.create(store, "anna", 3, Map.of("filename", "Heat.1995.mkv"));
+        Upload u = store.find(id).orElseThrow();
         assertThrows(LinkException.class, () -> provider.resolve(u.url()), "still uploading");
-        store.append(u.id(), 0, new ByteArrayInputStream("abc".getBytes()));
+        TusTestSupport.patch(store, "anna", id, 0, "abc");
 
         LinkResolution r = provider.resolve(u.url());
         assertEquals("Heat.1995.mkv", r.name());
