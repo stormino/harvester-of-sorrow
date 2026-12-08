@@ -4,6 +4,13 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## Unreleased
+
+### Fixed
+- Mega downloads use Megatron 1.0.2: a broken chunk transfer resumes where it stopped instead of starting the
+  chunk over, and the last slow proxy is kept rather than dropped. File data still comes over plain HTTP as
+  before (it is encrypted either way); `MEGA_HTTPS=true` switches to HTTPS.
+
 ## 9.3.1 — 2026-12-08
 
 ### Fixed

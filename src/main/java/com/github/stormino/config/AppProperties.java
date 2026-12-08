@@ -237,6 +237,12 @@ public class AppProperties {
             private int warmOnStartupHours = 72;
             /** Own proxies (scheme://[user:pass@]host:port). When set, public lists are not scraped. */
             private List<String> proxies = new java.util.ArrayList<>();
+            /**
+             * Fetch file data over HTTPS (Megatron's default since 1.0.2) instead of plain HTTP. Off in
+             * HoS, as before 1.0.2 (Megatron's {@code --no-https}): the data is end-to-end encrypted and
+             * MAC-checked either way, HTTPS only hides from the proxies which file is fetched.
+             */
+            private boolean httpsDownloads = false;
         }
 
         @Data

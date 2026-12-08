@@ -71,6 +71,7 @@ public class MegaLinkProvider implements LinkProvider {
                         .connectionsPerFile(config.getConnections())
                         .resolveViaProxy(false)
                         .build())
+                .httpsDownloads(config.isHttpsDownloads())
                 .validationProgress(this::onValidationProgress);
         if (config.getCacheFile() != null && !config.getCacheFile().isBlank()) {
             builder.cacheFile(Path.of(config.getCacheFile()));

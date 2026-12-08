@@ -21,7 +21,7 @@
     <properties>
         <java.version>21</java.version>
         <okhttp.version>5.5.1</okhttp.version>
-        <megatron.version>1.0.0</megatron.version>
+        <megatron.version>1.0.2</megatron.version>
         <jsoup.version>1.17.2</jsoup.version>
         <tmdb-java.version>2.9.0</tmdb-java.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
