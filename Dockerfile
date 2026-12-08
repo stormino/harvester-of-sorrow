@@ -13,7 +13,7 @@ RUN npm run build
 FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
-# Retry settings for Maven Central (rate limits answer 429)
+# Maven Central through a mirror, with retries (Central answers 429 to busy CI IPs)
 COPY .mvn ./.mvn
 RUN mvn dependency:go-offline -B
 COPY src ./src
