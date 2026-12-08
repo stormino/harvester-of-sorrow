@@ -4,7 +4,7 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## 9.3.0 — unreleased
+## 9.3.0 — 2026-12-08
 
 Add your own files: upload a movie or an episode from your computer, or drop it in a folder, and HoS
 puts it in the library with the same naming as everything else.
