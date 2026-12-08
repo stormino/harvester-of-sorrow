@@ -123,6 +123,7 @@ export function LinkDialog({ initialUrl, resolved, onClose }: Props) {
       fileUrl: f.url, fileName: f.fileName, size: f.size, contentType: type,
       tmdbId: chosen?.tmdbId, title, year,
       parts: f.parts.length ? f.parts : undefined,
+      subtitles: f.subtitles.length ? f.subtitles : undefined,
     });
     if (type === 'MOVIE') {
       const f = res.files.find((x) => x.url === movieFile);
@@ -341,6 +342,7 @@ function FileName({ f }: { f: LinkFile }) {
       <span className={s.fileSize}>
         {formatBytes(f.size)}
         {f.archive ? ` · archive${f.parts.length > 1 ? `, ${f.parts.length} parts` : ''}` : f.video ? '' : ' · not a video'}
+        {f.subtitles.length > 0 && ` · ${f.subtitles.length === 1 ? 'subtitle' : `${f.subtitles.length} subtitles`}`}
       </span>
     </span>
   );

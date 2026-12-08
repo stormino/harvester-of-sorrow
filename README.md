@@ -42,6 +42,11 @@ All settings are environment variables; the Settings screen shows them read-only
 | `DOWNLOAD_MOVIES_PATH` | `/downloads/movies` (image) | Movies destination |
 | `DOWNLOAD_TV_SHOWS_PATH` | `/downloads/tvshows` (image) | TV destination; also the Library root |
 | `DOWNLOAD_TEMP_PATH` | `/downloads/temp` (image) | Work area for segments and merging |
+| `UPLOAD_PATH` | `/downloads/.hos-uploads` (image) | Where uploaded files wait until they are placed. Keep it on the library's disk, so placing is a rename |
+| `UPLOAD_MAX_SIZE` | `200GB` | Largest file that can be uploaded |
+| `UPLOAD_EXPIRY_HOURS` | `24` | Unfinished uploads untouched for this long are deleted |
+| `UPLOAD_READY_EXPIRY_DAYS` | `7` | Finished uploads that nobody queued are deleted after this many days |
+| `INBOX_PATH` | (empty) | Drop folder: files copied here (SMB, scp, ...) are offered for review like uploads. Empty: off |
 | `PARALLEL_DOWNLOADS` | `3` (compose) | Concurrent downloads |
 | `SEGMENT_CONCURRENCY` | `5` | Concurrent HLS segment requests per track |
 | `DEFAULT_QUALITY` | `best` | `best`, `1080`, `720`, `worst` |

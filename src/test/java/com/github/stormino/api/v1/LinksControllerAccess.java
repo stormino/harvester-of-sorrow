@@ -17,6 +17,12 @@ public final class LinksControllerAccess {
                 .map(g -> g.first().fileName() + ":" + g.parts().size() + ":" + g.size()).toList();
     }
 
+    /** "fileName[sub1,sub2]" per entry, after archive grouping and subtitle folding */
+    public static List<String> withSubtitles(List<LinkFile> files) {
+        return LinksController.attachSubtitles(LinksController.groupArchiveVolumes(files)).stream()
+                .map(g -> g.first().fileName() + g.subtitles().stream().map(LinkFile::fileName).toList()).toList();
+    }
+
     public static ReleaseNameParser.Guess guess(LinkFile f) {
         return LinksController.guess(f);
     }

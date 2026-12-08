@@ -16,5 +16,8 @@ public record LinkFileDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
                 description = "Volumes of a multi-part archive (first one included); empty otherwise; pass back when queueing")
         List<LinkPartDto> parts,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Subtitle files placed next to this video (same name plus a language part); pass back when queueing")
+        List<LinkPartDto> subtitles,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LinkGuessDto guess
 ) {}

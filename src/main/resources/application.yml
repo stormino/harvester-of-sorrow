@@ -45,6 +45,12 @@ hos:
   extractor:
     base-url: https://vixsrc.to
 
+  upload:
+    path: ${UPLOAD_PATH:downloads/.hos-uploads}
+    max-size: ${UPLOAD_MAX_SIZE:200GB}
+    expiry-hours: ${UPLOAD_EXPIRY_HOURS:24}
+    ready-expiry-days: ${UPLOAD_READY_EXPIRY_DAYS:7}
+    inbox-path: ${INBOX_PATH:}
   link:
     mega:
       enabled: ${MEGA_ENABLED:true}
@@ -148,6 +154,8 @@ logging:
 
 logbook:
   exclude:
+    # Upload chunks are up to 50 MB: Logbook would hold each one in memory.
+    - /api/v1/uploads/**
     - /actuator/**
     - /swagger-ui/**
     - /v3/api-docs/**

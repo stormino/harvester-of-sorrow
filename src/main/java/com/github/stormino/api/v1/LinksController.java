@@ -62,7 +62,7 @@ public class LinksController {
     @Operation(summary = "Link providers and their readiness")
     @GetMapping("/providers")
     public List<LinkProviderDto> providers() {
-        return providers.all().stream().map(LinksController::toDto).toList();
+        return providers.all().stream().filter(LinkProvider::selectable).map(LinksController::toDto).toList();
     }
 
     @Operation(summary = "Inspect a link",
@@ -117,10 +117,11 @@ public class LinksController {
     private LinkResolutionDto describe(LinkProvider provider, LinkResolution resolution) {
         provider.prepare();
 
-        List<LinkFileDto> files = groupArchiveVolumes(resolution.files()).stream()
+        List<LinkFileDto> files = attachSubtitles(groupArchiveVolumes(resolution.files())).stream()
                 .map(g -> new LinkFileDto(g.first().url(), g.first().fileName(), g.size(), g.first().folders(),
                         isVideo(g.first().fileName()), ArchiveFormats.isArchive(g.first().fileName()),
-                        g.parts().stream().map(p -> new LinkPartDto(p.url(), p.fileName(), p.size())).toList(),
+                        g.parts().stream().map(LinksController::toPart).toList(),
+                        g.subtitles().stream().map(LinksController::toPart).toList(),
                         toDto(guess(g.first()))))
                 .toList();
         ReleaseNameParser.Guess overall = overallGuess(resolution);
@@ -178,10 +179,17 @@ public class LinksController {
                                 k -> matcher.episodeNames(item.tmdbId(), item.season()))
                         .get(item.episode());
             }
+            List<LinkFile> subtitles = item.subtitles() == null ? List.of() : item.subtitles().stream()
+                    .map(p -> new LinkFile(p.url(), p.fileName(), p.size(), null)).toList();
+            for (LinkFile sub : subtitles) {
+                if (provider.matchScore(sub.url()) <= LinkProvider.SCORE_NONE) {
+                    throw ApiException.badRequest(provider.displayName() + " cannot download " + sub.fileName());
+                }
+            }
             specs.add(new LinkTaskSpec(provider.id(), req.url(),
                     new LinkFile(item.fileUrl(), item.fileName(), item.size(), null), parts,
                     item.contentType(), item.tmdbId(), item.title(), item.year(),
-                    item.season(), item.episode(), episodeName));
+                    item.season(), item.episode(), episodeName, subtitles));
         }
         return queue.enqueueLinks(specs).stream().map(TaskMapper::toDto).toList();
     }
@@ -222,8 +230,12 @@ public class LinksController {
         return g;
     }
 
-    /** One file of the list, multi-part archives folded into their first volume. */
-    record Grouped(LinkFile first, List<LinkFile> parts) {
+    /** One file of the list, multi-part archives folded into their first volume, subtitles into their video. */
+    record Grouped(LinkFile first, List<LinkFile> parts, List<LinkFile> subtitles) {
+        Grouped(LinkFile first, List<LinkFile> parts) {
+            this(first, parts, List.of());
+        }
+
         Long size() {
             if (parts.isEmpty()) {
                 return first.size();
@@ -259,6 +271,47 @@ public class LinksController {
             out.add(new Grouped(volumes.get(0), volumes.size() > 1 ? List.copyOf(volumes) : List.of()));
         }
         return out;
+    }
+
+    /**
+     * Folds each subtitle into the video it belongs to, in the same folder: the one whose name it
+     * starts with ("Movie.mkv" and "Movie.ita.srt"), else the folder's only video. Other subtitles
+     * stay in the list on their own.
+     */
+    static List<Grouped> attachSubtitles(List<Grouped> files) {
+        List<Grouped> videos = files.stream().filter(g -> isVideo(g.first().fileName())).toList();
+        Map<Grouped, List<LinkFile>> attached = new HashMap<>();
+        List<Grouped> out = new ArrayList<>();
+        for (Grouped g : files) {
+            LinkFile f = g.first();
+            if (!MediaFiles.isSubtitle(f.fileName())) {
+                out.add(g);
+                continue;
+            }
+            List<Grouped> sameFolder = videos.stream().filter(v -> v.first().folders().equals(f.folders())).toList();
+            String subBase = baseName(f.fileName());
+            Grouped video = sameFolder.stream()
+                    .filter(v -> subBase.startsWith(baseName(v.first().fileName())))
+                    .max(Comparator.comparingInt(v -> v.first().fileName().length()))
+                    .orElse(sameFolder.size() == 1 ? sameFolder.get(0) : null);
+            if (video == null) {
+                out.add(g);
+            } else {
+                attached.computeIfAbsent(video, k -> new ArrayList<>()).add(f);
+            }
+        }
+        return out.stream()
+                .map(g -> attached.containsKey(g) ? new Grouped(g.first(), g.parts(), List.copyOf(attached.get(g))) : g)
+                .toList();
+    }
+
+    private static String baseName(String fileName) {
+        String name = fileName.toLowerCase(Locale.ROOT);
+        return name.substring(0, name.length() - MediaFiles.extension(name).length());
+    }
+
+    private static LinkPartDto toPart(LinkFile f) {
+        return new LinkPartDto(f.url(), f.fileName(), f.size());
     }
 
     static boolean isVideo(String fileName) {

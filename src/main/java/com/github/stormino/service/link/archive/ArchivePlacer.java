@@ -180,7 +180,7 @@ public final class ArchivePlacer {
      * to "Movie.mkv" gives ".ita"), else a trailing language-like token ("English.srt" gives
      * ".English", "subs_it.srt" gives ".it"), else nothing.
      */
-    static String subtitleSuffix(String subName, String videoName) {
+    public static String subtitleSuffix(String subName, String videoName) {
         String subBase = baseName(subName);
         String videoBase = baseName(videoName);
         if (subBase.toLowerCase(Locale.ROOT).startsWith(videoBase.toLowerCase(Locale.ROOT))
