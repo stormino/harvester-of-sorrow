@@ -28,6 +28,7 @@ public class AppProperties {
     private Notifications notifications = new Notifications();
     private Link link = new Link();
     private Upload upload = new Upload();
+    private Api api = new Api();
 
     @Data
     public static class Download {
@@ -164,6 +165,26 @@ public class AppProperties {
     }
 
     /** Link downloads ("download from link"): one section per provider. */
+    @Data
+    public static class Api {
+        /**
+         * Host name(s) of the API endpoint for scripts (comma-separated, e.g. download-api.example.org).
+         * Requests to it need a personal API token (Authorization: Bearer ...) and reach /api/v1 only;
+         * the reverse proxy must not put the SSO login in front of it. Empty: no API host, tokens unused.
+         */
+        private String host = "";
+
+        public java.util.Set<String> hosts() {
+            java.util.Set<String> out = new java.util.HashSet<>();
+            for (String h : host == null ? new String[0] : host.split(",")) {
+                if (!h.isBlank()) {
+                    out.add(h.strip().toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+            return out;
+        }
+    }
+
     @Data
     public static class Upload {
         /**

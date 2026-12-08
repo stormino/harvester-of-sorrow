@@ -45,6 +45,8 @@ hos:
   extractor:
     base-url: https://vixsrc.to
 
+  api:
+    host: ${API_HOST:}
   upload:
     path: ${UPLOAD_PATH:downloads/.hos-uploads}
     max-size: ${UPLOAD_MAX_SIZE:200GB}

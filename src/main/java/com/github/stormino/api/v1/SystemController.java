@@ -74,7 +74,9 @@ public class SystemController {
                 properties.getMonitoring().getLanguageWaitDays(),
                 keySet,
                 keySet ? mask(key) : null,
-                sourceRegistry.all().stream().anyMatch(p -> p.source() == MediaSource.RAIPLAY));
+                sourceRegistry.all().stream().anyMatch(p -> p.source() == MediaSource.RAIPLAY),
+                properties.getApi().hosts().stream().sorted().findFirst().orElse(null),
+                properties.getUpload().isInboxEnabled() ? properties.getUpload().getInboxPath() : null);
     }
 
     /** "0 0 3,6 * * *" → "daily at 03:00 and 06:00"; anything fancier is shown as the cron itself. */

@@ -60,9 +60,12 @@ service/about        a title's plot, facts and cast from TMDB for the panels (GE
                      TmdbCatalog.about, cached)
 service/lists        MDBList lists followed per user (followed_list): a For you row each (GET /api/v1/lists/rows,
                      items kept 6 h), daily ListScheduler adds titles new on "auto" lists to the watchlist
-persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V14)
+persistence          JDBC repositories on SQLite; migrations in resources/db/migration (V1..V15)
 ```
 
+- API host (`API_HOST`): `ApiHostFilter` requires a personal token (`ApiTokenService`, table `api_token`, SHA-256
+  only) on that host, serves only `/api/v1` (not `/api/v1/tokens`), and replaces `Remote-User` with the token's user.
+  `scripts/hos-upload` (bash + curl tus client) is tested by hand against a throwaway container with `API_HOST` set.
 - Users: Authelia sets the `Remote-User` header. Per-user data (the watchlist) is keyed on it, with "default" when the header is missing.
 - Recent searches are kept in the browser (`localStorage` key `hos-recent-searches`). Since 8.0 the UI also posts
   searches and opened titles to `/api/v1/activity/*` (table `user_activity`) as signals for suggestions.

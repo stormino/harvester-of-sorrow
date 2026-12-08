@@ -20,5 +20,7 @@ public record SettingsDto(
         int monitoringLanguageWaitDays,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean tmdbApiKeySet,
         @Schema(description = "Masked TMDB key, e.g. `••••••••3f9a`; null when unset") String tmdbApiKeyMasked,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean raiPlayEnabled
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean raiPlayEnabled,
+        @Schema(description = "Host for scripts with an API token (API_HOST); empty when there is none") String apiHost,
+        @Schema(description = "Drop folder (INBOX_PATH); empty when off") String inboxPath
 ) {}

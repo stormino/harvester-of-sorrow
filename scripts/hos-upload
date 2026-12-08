@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# hos-upload: upload a movie or an episode to Harvester of Sorrow (tus, resumable), with curl.
+#
+#   export HOS_URL=https://download-api.example.org   # the API host (API_HOST)
+#   export HOS_TOKEN=hos_...                          # Settings → API tokens
+#   hos-upload --tmdb 949 Heat.1995.1080p.mkv          # movie, placed as soon as it is up
+#   hos-upload --tv --tmdb 1396 -s 2 -e 5 ep.mkv       # episode
+#   hos-upload --title "Home videos" --year 2024 x.mp4 # no TMDB match: manual title
+#   hos-upload --review *.mkv                          # just upload; review and place them in the app
+#
+# Subtitles next to the video with the same name ("Heat.1995.1080p.ita.srt") go up first and are placed
+# with it (--no-subs to skip). An interrupted upload resumes from where it stopped when you run the same
+# command again (state in ~/.cache/hos-upload). HOS_CURL_OPTS adds curl options (e.g. "--limit-rate 5M").
+# Needs bash, curl, base64 and sha1sum (or shasum).
+set -euo pipefail
+
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+die() { echo "hos-upload: $*" >&2; exit 1; }
+
+URL=${HOS_URL:-}
+TOKEN=${HOS_TOKEN:-}
+TYPE=movie; TMDB=; TITLE=; YEAR=; SEASON=; EPISODE=; EPNAME=; REVIEW=0; SUBS=1; CHUNK=50M
+FILES=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -u|--url) URL=$2; shift 2 ;;
+    -t|--token) TOKEN=$2; shift 2 ;;
+    --movie) TYPE=movie; shift ;;
+    --tv) TYPE=tv; shift ;;
+    --tmdb) TMDB=$2; shift 2 ;;
+    --title) TITLE=$2; shift 2 ;;
+    --year) YEAR=$2; shift 2 ;;
+    -s|--season) SEASON=$2; shift 2 ;;
+    -e|--episode) EPISODE=$2; shift 2 ;;
+    --episode-name) EPNAME=$2; shift 2 ;;
+    --review) REVIEW=1; shift ;;
+    --no-subs) SUBS=0; shift ;;
+    --chunk) CHUNK=$2; shift 2 ;;
+    -h|--help) usage ;;
+    --) shift; FILES+=("$@"); break ;;
+    -*) die "unknown option $1 (see --help)" ;;
+    *) FILES+=("$1"); shift ;;
+  esac
+done
+
+[[ -n $URL ]] || die "set HOS_URL (or --url) to the HoS API host"
+[[ -n $TOKEN ]] || die "set HOS_TOKEN (or --token): create one in HoS, Settings → API tokens"
+[[ ${#FILES[@]} -gt 0 ]] || usage 1
+URL=${URL%/}
+if [[ $REVIEW == 0 ]]; then
+  [[ -n $TMDB || -n $TITLE ]] || die "say what it is (--tmdb ID or --title), or use --review"
+  [[ ${#FILES[@]} -eq 1 ]] || die "one video at a time when saying what it is (or use --review)"
+  [[ $TYPE == movie || ( -n $SEASON && -n $EPISODE ) ]] || die "--tv needs -s SEASON and -e EPISODE"
+fi
+
+case "$CHUNK" in
+  *[Mm]) CHUNK=$(( ${CHUNK%?} * 1024 * 1024 )) ;;
+  *[Kk]) CHUNK=$(( ${CHUNK%?} * 1024 )) ;;
+esac
+[[ $CHUNK =~ ^[0-9]+$ && $CHUNK -gt 0 ]] || die "bad --chunk"
+
+STATE=${XDG_CACHE_HOME:-$HOME/.cache}/hos-upload
+mkdir -p "$STATE"
+sha() { if command -v sha1sum >/dev/null; then sha1sum | cut -d' ' -f1; else shasum | cut -d' ' -f1; fi; }
+b64() { printf '%s' "$1" | base64 | tr -d '\n'; }
+CURL=(curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" -H "Tus-Resumable: 1.0.0")
+# Extra curl options, e.g. HOS_CURL_OPTS="--limit-rate 5M" to leave bandwidth for others.
+read -r -a EXTRA <<< "${HOS_CURL_OPTS:-}"
+CURL+=("${EXTRA[@]}")
+header() { tr -d '\r' | awk -v h="$1" 'BEGIN{FS=": "} tolower($1)==tolower(h) {print $2}' | tail -1; }
+
+# offset_of URL: bytes the server has, or empty when the upload is gone
+offset_of() { "${CURL[@]}" -o /dev/null -D - -I "$1" 2>/dev/null | header Upload-Offset || true; }
+
+# upload FILE METADATA: sets UPLOAD_ID, and LAST_HEADERS to the last response's headers
+upload() {
+  local file=$1 meta=$2 size key location offset tries=0 n headers
+  LAST_HEADERS=
+  size=$(wc -c < "$file" | tr -d ' ')
+  key=$(printf '%s|%s|%s|%s|%s' "$URL" "$(cd "$(dirname "$file")" && pwd)/$(basename "$file")" "$size" \
+        "$(date -r "$file" +%s 2>/dev/null || echo 0)" "$meta" | sha)
+  location=$(cat "$STATE/$key" 2>/dev/null || true)
+  offset=
+  [[ -n $location ]] && offset=$(offset_of "$location")
+  if [[ -z $offset ]]; then
+    headers=$("${CURL[@]}" -o /dev/null -D - -X POST -H "Upload-Length: $size" -H "Upload-Metadata: $meta" "$URL/api/v1/uploads") \
+      || die "cannot start the upload of $file"
+    LAST_HEADERS=$headers
+    location=$(printf '%s' "$headers" | header Location)
+    [[ $location == http* ]] || location="$URL$location"
+    echo "$location" > "$STATE/$key"
+    offset=0
+  elif [[ $offset -gt 0 ]]; then
+    echo "  resuming at $((offset * 100 / (size > 0 ? size : 1)))%" >&2
+  fi
+  while [[ $offset -lt $size ]]; do
+    n=$(( size - offset < CHUNK ? size - offset : CHUNK ))
+    # tail is cut off by head (SIGPIPE): only curl's status counts.
+    if headers=$( { tail -c +$((offset + 1)) "$file" 2>/dev/null || true; } | head -c "$n" | "${CURL[@]}" -o /dev/null -D - -X PATCH \
+        -H "Content-Type: application/offset+octet-stream" -H "Upload-Offset: $offset" --data-binary @- "$location"); then
+      offset=$(printf '%s' "$headers" | header Upload-Offset)
+      LAST_HEADERS=$headers
+      tries=0
+      printf '\r  %s: %d%%' "$(basename "$file")" $((offset * 100 / size)) >&2
+    else
+      tries=$((tries + 1))
+      [[ $tries -le 5 ]] || die "giving up on $file; run the same command again to resume"
+      echo "  (retrying in $((tries * 5)) s)" >&2
+      sleep $((tries * 5))
+      offset=$(offset_of "$location")
+      [[ -n $offset ]] || die "the upload of $file is gone on the server; run again to start over"
+    fi
+  done
+  [[ $size -gt 0 ]] && echo >&2
+  rm -f "$STATE/$key"
+  UPLOAD_ID=${location##*/}
+}
+
+for file in "${FILES[@]}"; do
+  [[ -f $file ]] || die "not a file: $file"
+  subs=
+  if [[ $SUBS == 1 ]]; then
+    base=${file%.*}
+    for s in "$base".*; do
+      case "${s##*.}" in
+        srt|ass|ssa|sub|vtt) ;;
+        *) continue ;;
+      esac
+      echo "Uploading subtitle $(basename "$s")" >&2
+      upload "$s" "filename $(b64 "$(basename "$s")")"
+      subs=${subs:+$subs,}$UPLOAD_ID
+    done
+  fi
+  meta="filename $(b64 "$(basename "$file")")"
+  if [[ $REVIEW == 0 ]]; then
+    meta+=",type $(b64 "$TYPE")"
+    [[ -n $TMDB ]] && meta+=",tmdbId $(b64 "$TMDB")"
+    [[ -n $TITLE ]] && meta+=",title $(b64 "$TITLE")"
+    [[ -n $YEAR ]] && meta+=",year $(b64 "$YEAR")"
+    [[ -n $SEASON ]] && meta+=",season $(b64 "$SEASON")"
+    [[ -n $EPISODE ]] && meta+=",episode $(b64 "$EPISODE")"
+    [[ -n $EPNAME ]] && meta+=",episodeName $(b64 "$EPNAME")"
+  fi
+  [[ -n $subs ]] && meta+=",subtitles $(b64 "$subs")"
+  echo "Uploading $(basename "$file")" >&2
+  upload "$file" "$meta"
+  id=$UPLOAD_ID
+  if [[ $REVIEW == 1 ]]; then
+    echo "$(basename "$file"): uploaded ($id), waiting for review in HoS"
+  else
+    task=$(printf '%s' "$LAST_HEADERS" | header HoS-Task-Id)
+    err=$(printf '%s' "$LAST_HEADERS" | header HoS-Queue-Error)
+    if [[ -n $task ]]; then
+      echo "$(basename "$file"): queued as task $task"
+    else
+      echo "$(basename "$file"): uploaded ($id) but not queued: ${err:-see the app}; review it in HoS" >&2
+      exit 2
+    fi
+  fi
+done

@@ -16,6 +16,7 @@ One container, one port, no authentication (run it behind your reverse proxy).
 - **For you**: suggestions picked from what you watch in Jellyfin, your watchlist, library and searches, built to
   find things you don't know yet
 - Responsive UI (phone: bottom tab bar, cards), dark and light themes
+- Upload your own movies and episodes (resumable tus uploads, from the API or a script), or drop them in a folder
 - REST API with OpenAPI docs at `/swagger-ui.html`
 
 ## Quick start (Docker)
@@ -47,6 +48,7 @@ All settings are environment variables; the Settings screen shows them read-only
 | `UPLOAD_EXPIRY_HOURS` | `24` | Unfinished uploads untouched for this long are deleted |
 | `UPLOAD_READY_EXPIRY_DAYS` | `7` | Finished uploads that nobody queued are deleted after this many days |
 | `INBOX_PATH` | (empty) | Drop folder: files copied here (SMB, scp, ...) are offered for review like uploads. Empty: off |
+| `API_HOST` | (empty) | Host name for scripts (e.g. `download-api.example.org`): requests to it need a personal API token (Settings → API tokens) instead of the SSO login, and reach `/api/v1` only. Don't put Authelia in front of it, and have the proxy drop `Remote-User`/`Remote-Groups` there |
 | `PARALLEL_DOWNLOADS` | `3` (compose) | Concurrent downloads |
 | `SEGMENT_CONCURRENCY` | `5` | Concurrent HLS segment requests per track |
 | `DEFAULT_QUALITY` | `best` | `best`, `1080`, `720`, `worst` |
@@ -96,11 +98,43 @@ location /api/v1/events {
 
 The server already sends `X-Accel-Buffering: no` and a heartbeat every 15 s.
 
+Uploads go up in chunks: keep the proxy's request-body limit above the chunk size (`hos-upload` sends 50 MB;
+Cloudflare's free plan refuses bodies over 100 MB) and don't buffer `/api/v1/uploads` in memory.
+
+**API host for scripts.** With SSO in front of HoS (Authelia, …) scripts can't log in. Set `API_HOST` to a second
+host name routed to the same container *without* the SSO middleware: requests there need a personal API token
+(Settings → API tokens) and reach `/api/v1` only. Have the proxy remove `Remote-User` / `Remote-Groups` on that
+host too (HoS ignores them there anyway). Traefik example:
+
+```yaml
+- "traefik.http.routers.hos-api.rule=Host(`download-api.example.org`)"
+- "traefik.http.routers.hos-api.middlewares=hos-api-strip"
+- "traefik.http.middlewares.hos-api-strip.headers.customrequestheaders.Remote-User="
+- "traefik.http.middlewares.hos-api-strip.headers.customrequestheaders.Remote-Groups="
+```
+
 ## API
 
 - Swagger UI: `/swagger-ui.html`, spec: `/v3/api-docs`
 - Everything under `/api/v1`; errors are RFC 7807 `application/problem+json`
 - See [docs/REST_API_REFERENCE.md](docs/REST_API_REFERENCE.md)
+
+### Uploading files
+
+Uploads use the [tus](https://tus.io) resumable upload protocol at `/api/v1/uploads`, so any tus client works.
+A finished upload waits for review (title, TMDB match, season/episode) like a link, unless its `Upload-Metadata`
+already says what it is (`type`, `tmdbId` or `title` + `year`, `season`, `episode`, `subtitles`): then it is placed
+as soon as the last byte arrives.
+
+[`scripts/hos-upload`](scripts/hos-upload) does it with curl, resumes after an interruption (run the same command
+again) and takes subtitles with the same name along:
+
+```bash
+export HOS_URL=https://download-api.example.org HOS_TOKEN=hos_...
+scripts/hos-upload --tmdb 949 Heat.1995.1080p.mkv             # movie (+ Heat.1995.1080p.ita.srt if there)
+scripts/hos-upload --tv --tmdb 1396 -s 2 -e 5 ep.mkv          # episode
+scripts/hos-upload --review *.mkv                             # just upload, place them from the app
+```
 
 ## Development
 
