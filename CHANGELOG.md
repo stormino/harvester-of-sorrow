@@ -4,7 +4,7 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## Unreleased
+## 9.3.2 — 2026-12-08
 
 ### Fixed
 - Mega downloads use Megatron 1.0.2: a broken chunk transfer resumes where it stopped instead of starting the
