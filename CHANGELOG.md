@@ -4,6 +4,15 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
+## Unreleased
+
+### Fixed
+- An upload could start over by itself partway through (and leave the lost part on disk): checking the list of
+  uploads while a chunk was being saved could wipe the upload's record. Files you already placed are fine.
+- Leftovers of such lost uploads are now cleaned up after `UPLOAD_EXPIRY_HOURS`, and finished uploads you haven't
+  placed are kept for `UPLOAD_READY_EXPIRY_DAYS` as intended (the upload library's own cleanup dropped them after
+  `UPLOAD_EXPIRY_HOURS`).
+
 ## 9.3.0 — 2026-12-08
 
 Add your own files: upload a movie or an episode from your computer, or drop it in a folder, and HoS
