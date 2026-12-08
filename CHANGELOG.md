@@ -4,7 +4,7 @@ What changed in each release of Harvester of Sorrow (HoS), newest first.
 Versions follow [Semantic Versioning](https://semver.org): a major version can change how you use
 HoS, a minor version adds features, a patch version only fixes things.
 
-## Unreleased
+## 9.3.1 — 2026-12-08
 
 ### Fixed
 - An upload could start over by itself partway through (and leave the lost part on disk): checking the list of
